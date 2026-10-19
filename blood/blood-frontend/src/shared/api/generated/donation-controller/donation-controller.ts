@@ -16,8 +16,10 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ApiResponseAppointmentResponse,
   ApiResponseDonationRegistrationResponse,
   ApiResponseEligibilityCheckResponse,
+  CreateAppointmentRequest,
   EligibilityCheckRequest,
   RegisterDonationRequest
 } from '../model';
@@ -180,4 +182,80 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getCheckEligibilityMutationOptions(options), queryClient);
+    }
+    export type createAppointmentResponse200 = {
+  data: ApiResponseAppointmentResponse
+  status: 200
+}
+
+export type createAppointmentResponseSuccess = (createAppointmentResponse200) & {
+  headers: Headers;
+};
+;
+
+export type createAppointmentResponse = (createAppointmentResponseSuccess)
+
+export const getCreateAppointmentUrl = () => {
+
+
+
+
+  return `/api/donate/appointments`
+}
+
+export const createAppointment = async (createAppointmentRequest: CreateAppointmentRequest, options?: Parameters<typeof customInstance>[1]): Promise<createAppointmentResponse> => {
+
+  return customInstance<createAppointmentResponse>(getCreateAppointmentUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(createAppointmentRequest)
+  }
+);}
+
+
+
+
+
+export const getCreateAppointmentMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAppointment>>, TError,{data: CreateAppointmentRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAppointment>>, TError,{data: CreateAppointmentRequest}, TContext> => {
+
+const mutationKey = ['createAppointment'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAppointment>>, {data: CreateAppointmentRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAppointment(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAppointmentMutationResult = NonNullable<Awaited<ReturnType<typeof createAppointment>>>
+    export type CreateAppointmentMutationBody = CreateAppointmentRequest
+    export type CreateAppointmentMutationError = unknown
+
+    export const useCreateAppointment = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAppointment>>, TError,{data: CreateAppointmentRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAppointment>>,
+        TError,
+        {data: CreateAppointmentRequest},
+        TContext
+      > => {
+      return useMutation(getCreateAppointmentMutationOptions(options), queryClient);
     }

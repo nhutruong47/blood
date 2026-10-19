@@ -1,7 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Building, CheckCircle, XCircle, Clock, MapPin, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { AXIOS_INSTANCE } from '@/shared/api/axios-instance';
+import {
+  useAll,
+  useVerify,
+  useReject,
+  getAllQueryKey,
+} from '@/shared/api/generated/organization-controller/organization-controller';
+import { AllStatus } from '@/shared/api/generated/model/allStatus';
+import type { OrganizationResponse } from '@/shared/api/generated/model/organizationResponse';
 
 /**
  * Admin approval queue for organizations awaiting verification.
@@ -9,58 +17,38 @@ import { AXIOS_INSTANCE } from '@/shared/api/axios-instance';
  * <p>This previously rendered a hardcoded MOCK_ORGS array and its Approve/Reject buttons only
  * mutated local React state: the queue emptied out on screen while nothing reached the server, so an
  * administrator would reasonably believe the organization had been approved. It now reads the real
- * pending queue and calls the verify/reject endpoints.
+ * pending queue through the generated orval hooks and calls the verify/reject endpoints.
  *
- * <p>It uses {@link AXIOS_INSTANCE} rather than the generated orval hooks because the generated
- * client in this repo predates the reject endpoint; "npm run generate-api" regenerates every
- * controller with a different formatter and ORM shape, which is a separate migration.
+ * <p>Unwrapping note: the orval mutator ({@link customInstance}) ends with `.then(({ data }) => data)`,
+ * so a generated call resolves to the ApiResponse BODY `{ success, message, data }`, not an
+ * AxiosResponse. The generated `allResponse` type still describes the AxiosResponse envelope
+ * (`{ data, status, headers }`), so at runtime `data.data` is the organization array even though the
+ * declared type says otherwise. The cast below documents that known gap.
  */
-
-interface Organization {
-  id: number;
-  code?: string;
-  name?: string;
-  type?: string;
-  status?: string;
-  licenseNumber?: string;
-  address?: string;
-}
+const PENDING_PARAMS = { status: AllStatus.PENDING_VERIFICATION } as const;
 
 export function OrganizationApprovalQueue() {
-  const [organizations, setOrganizations] = useState<Organization[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isError, setIsError] = useState(false);
+  const queryClient = useQueryClient();
   const [busyId, setBusyId] = useState<number | null>(null);
   const [rejectingId, setRejectingId] = useState<number | null>(null);
   const [reason, setReason] = useState('');
 
-  const load = useCallback(async () => {
-    setIsLoading(true);
-    setIsError(false);
-    try {
-      // The backend wraps payloads in ApiResponse { success, message, data }; a raw AXIOS_INSTANCE
-      // call resolves to the AxiosResponse, so the array is at response.data.data.
-      const response = await AXIOS_INSTANCE.get('/api/organizations', {
-        params: { status: 'PENDING_VERIFICATION' },
-      });
-      setOrganizations(response.data?.data ?? []);
-    } catch {
-      setIsError(true);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const { data, isLoading, isError } = useAll(PENDING_PARAMS, { query: { queryKey: getAllQueryKey(PENDING_PARAMS) } });
+  // customInstance unwraps the AxiosResponse, so `data` is the ApiResponse body and the array is
+  // one level in at `data.data` (not the type-declared `data.data.data`).
+  const organizations = (data?.data as unknown as OrganizationResponse[] | undefined) ?? [];
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const verifyMutation = useVerify();
+  const rejectMutation = useReject();
+
+  const refreshQueue = () => queryClient.invalidateQueries({ queryKey: ['/api/organizations'] });
 
   const approve = async (id: number) => {
     setBusyId(id);
     try {
-      await AXIOS_INSTANCE.post(`/api/organizations/${id}/verify`);
+      await verifyMutation.mutateAsync({ id });
       toast.success('Organization approved');
-      await load();
+      await refreshQueue();
     } catch {
       toast.error('Could not approve this organization');
     } finally {
@@ -75,11 +63,11 @@ export function OrganizationApprovalQueue() {
     }
     setBusyId(id);
     try {
-      await AXIOS_INSTANCE.post(`/api/organizations/${id}/reject`, { reason: reason.trim() });
+      await rejectMutation.mutateAsync({ id, data: { reason: reason.trim() } });
       toast.success('Organization rejected');
       setRejectingId(null);
       setReason('');
-      await load();
+      await refreshQueue();
     } catch {
       toast.error('Could not reject this organization');
     } finally {
@@ -142,7 +130,7 @@ export function OrganizationApprovalQueue() {
                 </div>
                 <div className="flex gap-2">
                   <button
-                    onClick={() => void approve(org.id)}
+                    onClick={() => org.id !== undefined && void approve(org.id)}
                     disabled={busyId === org.id}
                     className="flex items-center gap-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium disabled:opacity-50"
                   >
@@ -150,7 +138,7 @@ export function OrganizationApprovalQueue() {
                   </button>
                   <button
                     onClick={() => {
-                      setRejectingId(org.id);
+                      setRejectingId(org.id ?? null);
                       setReason('');
                     }}
                     className="flex items-center gap-1 px-4 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 font-medium"
@@ -179,7 +167,7 @@ export function OrganizationApprovalQueue() {
                   />
                   <div className="flex gap-2 mt-3">
                     <button
-                      onClick={() => void submitRejection(org.id)}
+                      onClick={() => org.id !== undefined && void submitRejection(org.id)}
                       disabled={busyId === org.id}
                       className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium disabled:opacity-50"
                     >

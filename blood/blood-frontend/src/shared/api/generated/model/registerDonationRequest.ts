@@ -24,4 +24,5 @@ export interface RegisterDonationRequest {
      * @maximum 70
      */
   age?: number;
+  scheduleId?: number;
 }

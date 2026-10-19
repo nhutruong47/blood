@@ -14,4 +14,5 @@ export interface StockSummaryResponse {
   componentType?: StockSummaryResponseComponentType;
   status?: StockSummaryResponseStatus;
   quantity?: number;
+  totalVolumeMl?: number;
 }

@@ -5,10 +5,8 @@
  * Enterprise-ready modular monolith API for blood donation workflows, geo search, and SEO metadata.
  * OpenAPI spec version: 1.0.0
  */
-import type { BloodRequestResponse } from './bloodRequestResponse';
 
-export interface ApiResponseListBloodRequestResponse {
-  success?: boolean;
-  message?: string;
-  data?: BloodRequestResponse[];
-}
+export type DeferParams = {
+reason: string;
+nextEligibleDate?: string;
+};

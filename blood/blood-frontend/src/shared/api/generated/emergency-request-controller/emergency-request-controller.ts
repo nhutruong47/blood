@@ -27,19 +27,19 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
 
-export type create1Response200 = {
+export type create2Response200 = {
   data: ApiResponseEmergencyRequestResponse
   status: 200
 }
 
-export type create1ResponseSuccess = (create1Response200) & {
+export type create2ResponseSuccess = (create2Response200) & {
   headers: Headers;
 };
 ;
 
-export type create1Response = (create1ResponseSuccess)
+export type create2Response = (create2ResponseSuccess)
 
-export const getCreate1Url = () => {
+export const getCreate2Url = () => {
 
 
 
@@ -47,9 +47,9 @@ export const getCreate1Url = () => {
   return `/api/emergency-requests`
 }
 
-export const create1 = async (createEmergencyRequest: CreateEmergencyRequest, options?: Parameters<typeof customInstance>[1]): Promise<create1Response> => {
+export const create2 = async (createEmergencyRequest: CreateEmergencyRequest, options?: Parameters<typeof customInstance>[1]): Promise<create2Response> => {
 
-  return customInstance<create1Response>(getCreate1Url(),
+  return customInstance<create2Response>(getCreate2Url(),
   {
     ...options,
     method: 'POST',
@@ -62,11 +62,11 @@ export const create1 = async (createEmergencyRequest: CreateEmergencyRequest, op
 
 
 
-export const getCreate1MutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof create1>>, TError,{data: CreateEmergencyRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof create1>>, TError,{data: CreateEmergencyRequest}, TContext> => {
+export const getCreate2MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof create2>>, TError,{data: CreateEmergencyRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof create2>>, TError,{data: CreateEmergencyRequest}, TContext> => {
 
-const mutationKey = ['create1'];
+const mutationKey = ['create2'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -76,10 +76,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof create1>>, {data: CreateEmergencyRequest}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof create2>>, {data: CreateEmergencyRequest}> = (props) => {
           const {data} = props ?? {};
 
-          return  create1(data,requestOptions)
+          return  create2(data,requestOptions)
         }
 
 
@@ -89,17 +89,17 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type Create1MutationResult = NonNullable<Awaited<ReturnType<typeof create1>>>
-    export type Create1MutationBody = CreateEmergencyRequest
-    export type Create1MutationError = unknown
+    export type Create2MutationResult = NonNullable<Awaited<ReturnType<typeof create2>>>
+    export type Create2MutationBody = CreateEmergencyRequest
+    export type Create2MutationError = unknown
 
-    export const useCreate1 = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof create1>>, TError,{data: CreateEmergencyRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+    export const useCreate2 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof create2>>, TError,{data: CreateEmergencyRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof create1>>,
+        Awaited<ReturnType<typeof create2>>,
         TError,
         {data: CreateEmergencyRequest},
         TContext
       > => {
-      return useMutation(getCreate1MutationOptions(options), queryClient);
+      return useMutation(getCreate2MutationOptions(options), queryClient);
     }

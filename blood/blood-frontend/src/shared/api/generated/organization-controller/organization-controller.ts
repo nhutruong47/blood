@@ -25,9 +25,15 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AddMemberRequest,
+  AllParams,
+  ApiResponseListOrganizationMemberResponse,
   ApiResponseListOrganizationResponse,
+  ApiResponseOrganizationMemberResponse,
   ApiResponseOrganizationResponse,
-  CreateOrganizationRequest
+  ApiResponseVoid,
+  CreateOrganizationRequest,
+  RejectOrganizationRequest
 } from '../model';
 
 import { customInstance } from '../../axios-instance';
@@ -64,17 +70,24 @@ export type allResponseSuccess = (allResponse200) & {
 
 export type allResponse = (allResponseSuccess)
 
-export const getAllUrl = () => {
+export const getAllUrl = (params?: AllParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/organizations`
+  return stringifiedParams.length > 0 ? `/api/organizations?${stringifiedParams}` : `/api/organizations`
 }
 
-export const all = async ( options?: Parameters<typeof customInstance>[1]): Promise<allResponse> => {
+export const all = async (params?: AllParams, options?: Parameters<typeof customInstance>[1]): Promise<allResponse> => {
 
-  return customInstance<allResponse>(getAllUrl(),
+  return customInstance<allResponse>(getAllUrl(params),
   {
     ...options,
     method: 'GET'
@@ -87,23 +100,23 @@ export const all = async ( options?: Parameters<typeof customInstance>[1]): Prom
 
 
 
-export const getAllQueryKey = () => {
+export const getAllQueryKey = (params?: AllParams,) => {
     return [
-    `/api/organizations`
+    `/api/organizations`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getAllQueryOptions = <TData = Awaited<ReturnType<typeof all>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof all>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+export const getAllQueryOptions = <TData = Awaited<ReturnType<typeof all>>, TError = unknown>(params?: AllParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof all>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getAllQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getAllQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof all>>> = ({ signal }) => all({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof all>>> = ({ signal }) => all(params, { signal, ...requestOptions });
 
 
 
@@ -117,7 +130,7 @@ export type AllQueryError = unknown
 
 
 export function useAll<TData = Awaited<ReturnType<typeof all>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof all>>, TError, TData>> & Pick<
+ params: undefined |  AllParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof all>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof all>>,
           TError,
@@ -127,7 +140,7 @@ export function useAll<TData = Awaited<ReturnType<typeof all>>, TError = unknown
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useAll<TData = Awaited<ReturnType<typeof all>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof all>>, TError, TData>> & Pick<
+ params?: AllParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof all>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof all>>,
           TError,
@@ -137,16 +150,16 @@ export function useAll<TData = Awaited<ReturnType<typeof all>>, TError = unknown
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useAll<TData = Awaited<ReturnType<typeof all>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof all>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: AllParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof all>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useAll<TData = Awaited<ReturnType<typeof all>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof all>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: AllParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof all>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getAllQueryOptions(options)
+  const queryOptions = getAllQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -158,19 +171,19 @@ export function useAll<TData = Awaited<ReturnType<typeof all>>, TError = unknown
 
 
 
-export type createResponse200 = {
+export type create1Response200 = {
   data: ApiResponseOrganizationResponse
   status: 200
 }
 
-export type createResponseSuccess = (createResponse200) & {
+export type create1ResponseSuccess = (create1Response200) & {
   headers: Headers;
 };
 ;
 
-export type createResponse = (createResponseSuccess)
+export type create1Response = (create1ResponseSuccess)
 
-export const getCreateUrl = () => {
+export const getCreate1Url = () => {
 
 
 
@@ -178,9 +191,9 @@ export const getCreateUrl = () => {
   return `/api/organizations`
 }
 
-export const create = async (createOrganizationRequest: CreateOrganizationRequest, options?: Parameters<typeof customInstance>[1]): Promise<createResponse> => {
+export const create1 = async (createOrganizationRequest: CreateOrganizationRequest, options?: Parameters<typeof customInstance>[1]): Promise<create1Response> => {
 
-  return customInstance<createResponse>(getCreateUrl(),
+  return customInstance<create1Response>(getCreate1Url(),
   {
     ...options,
     method: 'POST',
@@ -193,11 +206,11 @@ export const create = async (createOrganizationRequest: CreateOrganizationReques
 
 
 
-export const getCreateMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof create>>, TError,{data: CreateOrganizationRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof create>>, TError,{data: CreateOrganizationRequest}, TContext> => {
+export const getCreate1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof create1>>, TError,{data: CreateOrganizationRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof create1>>, TError,{data: CreateOrganizationRequest}, TContext> => {
 
-const mutationKey = ['create'];
+const mutationKey = ['create1'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -207,10 +220,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof create>>, {data: CreateOrganizationRequest}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof create1>>, {data: CreateOrganizationRequest}> = (props) => {
           const {data} = props ?? {};
 
-          return  create(data,requestOptions)
+          return  create1(data,requestOptions)
         }
 
 
@@ -220,19 +233,19 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type CreateMutationResult = NonNullable<Awaited<ReturnType<typeof create>>>
-    export type CreateMutationBody = CreateOrganizationRequest
-    export type CreateMutationError = unknown
+    export type Create1MutationResult = NonNullable<Awaited<ReturnType<typeof create1>>>
+    export type Create1MutationBody = CreateOrganizationRequest
+    export type Create1MutationError = unknown
 
-    export const useCreate = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof create>>, TError,{data: CreateOrganizationRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+    export const useCreate1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof create1>>, TError,{data: CreateOrganizationRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof create>>,
+        Awaited<ReturnType<typeof create1>>,
         TError,
         {data: CreateOrganizationRequest},
         TContext
       > => {
-      return useMutation(getCreateMutationOptions(options), queryClient);
+      return useMutation(getCreate1MutationOptions(options), queryClient);
     }
     export type verifyResponse200 = {
   data: ApiResponseOrganizationResponse
@@ -309,4 +322,342 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getVerifyMutationOptions(options), queryClient);
+    }
+    export type rejectResponse200 = {
+  data: ApiResponseOrganizationResponse
+  status: 200
+}
+
+export type rejectResponseSuccess = (rejectResponse200) & {
+  headers: Headers;
+};
+;
+
+export type rejectResponse = (rejectResponseSuccess)
+
+export const getRejectUrl = (id: number,) => {
+
+
+
+
+  return `/api/organizations/${id}/reject`
+}
+
+export const reject = async (id: number,
+    rejectOrganizationRequest: RejectOrganizationRequest, options?: Parameters<typeof customInstance>[1]): Promise<rejectResponse> => {
+
+  return customInstance<rejectResponse>(getRejectUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(rejectOrganizationRequest)
+  }
+);}
+
+
+
+
+
+export const getRejectMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reject>>, TError,{id: number;data: RejectOrganizationRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof reject>>, TError,{id: number;data: RejectOrganizationRequest}, TContext> => {
+
+const mutationKey = ['reject'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reject>>, {id: number;data: RejectOrganizationRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reject(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RejectMutationResult = NonNullable<Awaited<ReturnType<typeof reject>>>
+    export type RejectMutationBody = RejectOrganizationRequest
+    export type RejectMutationError = unknown
+
+    export const useReject = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reject>>, TError,{id: number;data: RejectOrganizationRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reject>>,
+        TError,
+        {id: number;data: RejectOrganizationRequest},
+        TContext
+      > => {
+      return useMutation(getRejectMutationOptions(options), queryClient);
+    }
+    export type listMembersResponse200 = {
+  data: ApiResponseListOrganizationMemberResponse
+  status: 200
+}
+
+export type listMembersResponseSuccess = (listMembersResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listMembersResponse = (listMembersResponseSuccess)
+
+export const getListMembersUrl = (id: number,) => {
+
+
+
+
+  return `/api/organizations/${id}/members`
+}
+
+export const listMembers = async (id: number, options?: Parameters<typeof customInstance>[1]): Promise<listMembersResponse> => {
+
+  return customInstance<listMembersResponse>(getListMembersUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMembersQueryKey = (id: number,) => {
+    return [
+    `/api/organizations/${id}/members`
+    ] as const;
+    }
+
+
+export const getListMembersQueryOptions = <TData = Awaited<ReturnType<typeof listMembers>>, TError = unknown>(id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMembers>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMembersQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMembers>>> = ({ signal }) => listMembers(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMembers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMembersQueryResult = NonNullable<Awaited<ReturnType<typeof listMembers>>>
+export type ListMembersQueryError = unknown
+
+
+export function useListMembers<TData = Awaited<ReturnType<typeof listMembers>>, TError = unknown>(
+ id: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMembers>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMembers>>,
+          TError,
+          Awaited<ReturnType<typeof listMembers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMembers<TData = Awaited<ReturnType<typeof listMembers>>, TError = unknown>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMembers>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMembers>>,
+          TError,
+          Awaited<ReturnType<typeof listMembers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMembers<TData = Awaited<ReturnType<typeof listMembers>>, TError = unknown>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMembers>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListMembers<TData = Awaited<ReturnType<typeof listMembers>>, TError = unknown>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMembers>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMembersQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type addMemberResponse200 = {
+  data: ApiResponseOrganizationMemberResponse
+  status: 200
+}
+
+export type addMemberResponseSuccess = (addMemberResponse200) & {
+  headers: Headers;
+};
+;
+
+export type addMemberResponse = (addMemberResponseSuccess)
+
+export const getAddMemberUrl = (id: number,) => {
+
+
+
+
+  return `/api/organizations/${id}/members`
+}
+
+export const addMember = async (id: number,
+    addMemberRequest: AddMemberRequest, options?: Parameters<typeof customInstance>[1]): Promise<addMemberResponse> => {
+
+  return customInstance<addMemberResponse>(getAddMemberUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(addMemberRequest)
+  }
+);}
+
+
+
+
+
+export const getAddMemberMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addMember>>, TError,{id: number;data: AddMemberRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof addMember>>, TError,{id: number;data: AddMemberRequest}, TContext> => {
+
+const mutationKey = ['addMember'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addMember>>, {id: number;data: AddMemberRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  addMember(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddMemberMutationResult = NonNullable<Awaited<ReturnType<typeof addMember>>>
+    export type AddMemberMutationBody = AddMemberRequest
+    export type AddMemberMutationError = unknown
+
+    export const useAddMember = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addMember>>, TError,{id: number;data: AddMemberRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof addMember>>,
+        TError,
+        {id: number;data: AddMemberRequest},
+        TContext
+      > => {
+      return useMutation(getAddMemberMutationOptions(options), queryClient);
+    }
+    export type removeMemberResponse200 = {
+  data: ApiResponseVoid
+  status: 200
+}
+
+export type removeMemberResponseSuccess = (removeMemberResponse200) & {
+  headers: Headers;
+};
+;
+
+export type removeMemberResponse = (removeMemberResponseSuccess)
+
+export const getRemoveMemberUrl = (organizationId: number,
+    memberId: number,) => {
+
+
+
+
+  return `/api/organizations/${organizationId}/members/${memberId}`
+}
+
+export const removeMember = async (organizationId: number,
+    memberId: number, options?: Parameters<typeof customInstance>[1]): Promise<removeMemberResponse> => {
+
+  return customInstance<removeMemberResponse>(getRemoveMemberUrl(organizationId,memberId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveMemberMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeMember>>, TError,{organizationId: number;memberId: number}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeMember>>, TError,{organizationId: number;memberId: number}, TContext> => {
+
+const mutationKey = ['removeMember'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeMember>>, {organizationId: number;memberId: number}> = (props) => {
+          const {organizationId,memberId} = props ?? {};
+
+          return  removeMember(organizationId,memberId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveMemberMutationResult = NonNullable<Awaited<ReturnType<typeof removeMember>>>
+
+    export type RemoveMemberMutationError = unknown
+
+    export const useRemoveMember = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeMember>>, TError,{organizationId: number;memberId: number}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeMember>>,
+        TError,
+        {organizationId: number;memberId: number},
+        TContext
+      > => {
+      return useMutation(getRemoveMemberMutationOptions(options), queryClient);
     }

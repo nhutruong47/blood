@@ -11,7 +11,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useCreate1 } from "@/shared/api/generated/emergency-request-controller/emergency-request-controller";
+import { useCreate2 } from "@/shared/api/generated/emergency-request-controller/emergency-request-controller";
 import type { CreateEmergencyRequestBloodGroup } from "@/shared/api/generated/model/createEmergencyRequestBloodGroup";
 import type { CreateEmergencyRequestComponentType } from "@/shared/api/generated/model/createEmergencyRequestComponentType";
 
@@ -58,7 +58,7 @@ export function EmergencyRequestPage() {
     notes: "",
   });
 
-  const createEmergencyMutation = useCreate1();
+  const createEmergencyMutation = useCreate2();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

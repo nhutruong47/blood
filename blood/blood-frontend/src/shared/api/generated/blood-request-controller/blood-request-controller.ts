@@ -26,8 +26,10 @@ import type {
 
 import type {
   ApiResponseBloodRequestResponse,
-  ApiResponseListBloodRequestResponse,
+  ApiResponsePageResponseBloodRequestResponse,
   CreateBloodRequestRequest,
+  GetMyRequestsParams,
+  GetPendingRequestsParams,
   ProcessBloodRequestRequest
 } from '../model';
 
@@ -283,7 +285,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getCreateRequest1MutationOptions(options), queryClient);
     }
     export type getPendingRequestsResponse200 = {
-  data: ApiResponseListBloodRequestResponse
+  data: ApiResponsePageResponseBloodRequestResponse
   status: 200
 }
 
@@ -294,17 +296,24 @@ export type getPendingRequestsResponseSuccess = (getPendingRequestsResponse200) 
 
 export type getPendingRequestsResponse = (getPendingRequestsResponseSuccess)
 
-export const getGetPendingRequestsUrl = () => {
+export const getGetPendingRequestsUrl = (params?: GetPendingRequestsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/staff/requests`
+  return stringifiedParams.length > 0 ? `/api/staff/requests?${stringifiedParams}` : `/api/staff/requests`
 }
 
-export const getPendingRequests = async ( options?: Parameters<typeof customInstance>[1]): Promise<getPendingRequestsResponse> => {
+export const getPendingRequests = async (params?: GetPendingRequestsParams, options?: Parameters<typeof customInstance>[1]): Promise<getPendingRequestsResponse> => {
 
-  return customInstance<getPendingRequestsResponse>(getGetPendingRequestsUrl(),
+  return customInstance<getPendingRequestsResponse>(getGetPendingRequestsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -317,23 +326,23 @@ export const getPendingRequests = async ( options?: Parameters<typeof customInst
 
 
 
-export const getGetPendingRequestsQueryKey = () => {
+export const getGetPendingRequestsQueryKey = (params?: GetPendingRequestsParams,) => {
     return [
-    `/api/staff/requests`
+    `/api/staff/requests`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetPendingRequestsQueryOptions = <TData = Awaited<ReturnType<typeof getPendingRequests>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPendingRequests>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+export const getGetPendingRequestsQueryOptions = <TData = Awaited<ReturnType<typeof getPendingRequests>>, TError = unknown>(params?: GetPendingRequestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPendingRequests>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetPendingRequestsQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetPendingRequestsQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPendingRequests>>> = ({ signal }) => getPendingRequests({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPendingRequests>>> = ({ signal }) => getPendingRequests(params, { signal, ...requestOptions });
 
 
 
@@ -347,7 +356,7 @@ export type GetPendingRequestsQueryError = unknown
 
 
 export function useGetPendingRequests<TData = Awaited<ReturnType<typeof getPendingRequests>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPendingRequests>>, TError, TData>> & Pick<
+ params: undefined |  GetPendingRequestsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPendingRequests>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getPendingRequests>>,
           TError,
@@ -357,7 +366,7 @@ export function useGetPendingRequests<TData = Awaited<ReturnType<typeof getPendi
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetPendingRequests<TData = Awaited<ReturnType<typeof getPendingRequests>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPendingRequests>>, TError, TData>> & Pick<
+ params?: GetPendingRequestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPendingRequests>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getPendingRequests>>,
           TError,
@@ -367,16 +376,16 @@ export function useGetPendingRequests<TData = Awaited<ReturnType<typeof getPendi
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetPendingRequests<TData = Awaited<ReturnType<typeof getPendingRequests>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPendingRequests>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetPendingRequestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPendingRequests>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useGetPendingRequests<TData = Awaited<ReturnType<typeof getPendingRequests>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPendingRequests>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetPendingRequestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPendingRequests>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetPendingRequestsQueryOptions(options)
+  const queryOptions = getGetPendingRequestsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -389,7 +398,7 @@ export function useGetPendingRequests<TData = Awaited<ReturnType<typeof getPendi
 
 
 export type getMyRequestsResponse200 = {
-  data: ApiResponseListBloodRequestResponse
+  data: ApiResponsePageResponseBloodRequestResponse
   status: 200
 }
 
@@ -400,17 +409,24 @@ export type getMyRequestsResponseSuccess = (getMyRequestsResponse200) & {
 
 export type getMyRequestsResponse = (getMyRequestsResponseSuccess)
 
-export const getGetMyRequestsUrl = () => {
+export const getGetMyRequestsUrl = (params?: GetMyRequestsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/medicalcenter/my-requests`
+  return stringifiedParams.length > 0 ? `/api/medicalcenter/my-requests?${stringifiedParams}` : `/api/medicalcenter/my-requests`
 }
 
-export const getMyRequests = async ( options?: Parameters<typeof customInstance>[1]): Promise<getMyRequestsResponse> => {
+export const getMyRequests = async (params?: GetMyRequestsParams, options?: Parameters<typeof customInstance>[1]): Promise<getMyRequestsResponse> => {
 
-  return customInstance<getMyRequestsResponse>(getGetMyRequestsUrl(),
+  return customInstance<getMyRequestsResponse>(getGetMyRequestsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -423,23 +439,23 @@ export const getMyRequests = async ( options?: Parameters<typeof customInstance>
 
 
 
-export const getGetMyRequestsQueryKey = () => {
+export const getGetMyRequestsQueryKey = (params?: GetMyRequestsParams,) => {
     return [
-    `/api/medicalcenter/my-requests`
+    `/api/medicalcenter/my-requests`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetMyRequestsQueryOptions = <TData = Awaited<ReturnType<typeof getMyRequests>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRequests>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+export const getGetMyRequestsQueryOptions = <TData = Awaited<ReturnType<typeof getMyRequests>>, TError = unknown>(params?: GetMyRequestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRequests>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetMyRequestsQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetMyRequestsQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyRequests>>> = ({ signal }) => getMyRequests({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyRequests>>> = ({ signal }) => getMyRequests(params, { signal, ...requestOptions });
 
 
 
@@ -453,7 +469,7 @@ export type GetMyRequestsQueryError = unknown
 
 
 export function useGetMyRequests<TData = Awaited<ReturnType<typeof getMyRequests>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRequests>>, TError, TData>> & Pick<
+ params: undefined |  GetMyRequestsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRequests>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getMyRequests>>,
           TError,
@@ -463,7 +479,7 @@ export function useGetMyRequests<TData = Awaited<ReturnType<typeof getMyRequests
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetMyRequests<TData = Awaited<ReturnType<typeof getMyRequests>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRequests>>, TError, TData>> & Pick<
+ params?: GetMyRequestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRequests>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getMyRequests>>,
           TError,
@@ -473,16 +489,16 @@ export function useGetMyRequests<TData = Awaited<ReturnType<typeof getMyRequests
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetMyRequests<TData = Awaited<ReturnType<typeof getMyRequests>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRequests>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetMyRequestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRequests>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useGetMyRequests<TData = Awaited<ReturnType<typeof getMyRequests>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRequests>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetMyRequestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRequests>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetMyRequestsQueryOptions(options)
+  const queryOptions = getGetMyRequestsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
