@@ -1,202 +1,56 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { MapPin, CheckCircle } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { usePublicLocations } from '@/shared/api/generated/donation-location-controller/donation-location-controller';
+import { useCreateAppointment } from '@/shared/api/generated/donation-controller/donation-controller';
+import { useAuth } from '@/contexts/AuthContext';
 
-const BLOOD_TYPES = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
+interface Schedule { id?: number; donationTime?: string; capacity?: number }
+interface Location { id?: number; name?: string; address?: string; schedules?: Schedule[] }
 
 export function BookAppointmentPage() {
   const navigate = useNavigate();
+  const routeLocation = useLocation();
+  const { user } = useAuth();
   const { data: locationsResponse } = usePublicLocations();
+  const booking = useCreateAppointment();
   const [step, setStep] = useState(1);
-  const [selectedLocation, setSelectedLocation] = useState<any>(null);
-  const [selectedDate, setSelectedDate] = useState('');
-  const [selectedTime, setSelectedTime] = useState('');
-  const [bloodType, setBloodType] = useState('');
+  const locations = ((locationsResponse?.data as any)?.data as Location[]) || [];
+  const routeCenter = (routeLocation.state as { center?: Location } | null)?.center;
+  const [selectedLocation, setSelectedLocation] = useState<Location | null>(() => routeCenter ?? null);
+  const [selectedScheduleId, setSelectedScheduleId] = useState('');
+  const bloodType = user?.bloodGroup?.replace('_', ' ') || '';
+  const center = locations.find(item => item.id === selectedLocation?.id) ?? selectedLocation;
+  const schedules = center?.schedules ?? [];
+  const selectedSchedule = schedules.find(item => String(item.id) === selectedScheduleId);
+  const availableSchedules = useMemo(() => schedules.filter(item => item.id != null && item.donationTime), [schedules]);
 
-  const locations = ((locationsResponse?.data as any)?.data as any[]) || [];
-
-  const handleSubmit = () => {
-    if (!selectedLocation || !selectedDate || !bloodType) {
-      toast.error('Please fill in all required fields');
+  const handleSubmit = async () => {
+    if (!bloodType || !center?.id || !selectedSchedule?.id || !selectedSchedule.donationTime) {
+      toast.error('Select a donation center and an available appointment time.');
       return;
     }
-    toast.success(
-      'Appointment booked successfully! You will receive a confirmation shortly.'
-    );
-    navigate('/donor/dashboard');
+    try {
+      await booking.mutateAsync({ data: { scheduleId: selectedSchedule.id, donorNotes: `Blood group: ${bloodType}` } });
+      toast.success('Appointment booked successfully.');
+      navigate('/donor/dashboard');
+    } catch {
+      toast.error('Booking failed. Your selection is saved; please try again.');
+    }
   };
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <h1 className="text-2xl font-bold">Book a Donation Appointment</h1>
-
-      <div className="flex items-center gap-4">
-        {[1, 2, 3].map(s => (
-          <div key={s} className="flex items-center gap-2">
-            <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${
-                step >= s ? 'bg-red-600 text-white' : 'bg-slate-200 text-slate-500'
-              }`}
-            >
-              {s}
-            </div>
-            {s < 3 && (
-              <div
-                className={`w-12 h-0.5 ${
-                  step > s ? 'bg-red-600' : 'bg-slate-200'
-                }`}
-              />
-            )}
-          </div>
-        ))}
-      </div>
-
+      <div className="flex items-center gap-4">{[1, 2, 3].map(s => <div key={s} className="flex items-center gap-2"><div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${step >= s ? 'bg-red-600 text-white' : 'bg-slate-200 text-slate-500'}`}>{s}</div>{s < 3 && <div className={`w-12 h-0.5 ${step > s ? 'bg-red-600' : 'bg-slate-200'}`} />}</div>)}</div>
       <div className="bg-white rounded-xl border border-slate-200 p-6">
-        {step === 1 && (
-          <>
-            <h2 className="text-lg font-semibold mb-4">Step 1: Select Blood Type</h2>
-            <div className="grid grid-cols-4 gap-3">
-              {BLOOD_TYPES.map(bt => (
-                <button
-                  key={bt}
-                  onClick={() => setBloodType(bt)}
-                  className={`p-4 rounded-xl border-2 font-bold transition-all ${
-                    bloodType === bt
-                      ? 'border-red-600 bg-red-50 text-red-700'
-                      : 'border-slate-200 hover:border-slate-300'
-                  }`}
-                >
-                  {bt}
-                </button>
-              ))}
-            </div>
-            <div className="mt-6 flex justify-end">
-              <button
-                onClick={() => bloodType && setStep(2)}
-                disabled={!bloodType}
-                className="px-6 py-3 bg-red-600 text-white rounded-xl font-medium hover:bg-red-700 disabled:opacity-50"
-              >
-                Next: Select Location
-              </button>
-            </div>
-          </>
-        )}
-
-        {step === 2 && (
-          <>
-            <h2 className="text-lg font-semibold mb-4">Step 2: Select Donation Center</h2>
-            <div className="space-y-3 max-h-80 overflow-y-auto">
-              {locations.length === 0 ? (
-                <p className="text-slate-500 text-center py-8">
-                  No donation centers available.
-                </p>
-              ) : (
-                locations.map((loc: any) => (
-                  <button
-                    key={loc.id}
-                    onClick={() => setSelectedLocation(loc)}
-                    className={`w-full p-4 rounded-xl border-2 text-left transition-all ${
-                      selectedLocation?.id === loc.id
-                        ? 'border-red-600 bg-red-50'
-                        : 'border-slate-200 hover:border-slate-300'
-                    }`}
-                  >
-                    <div className="font-semibold">{loc.name}</div>
-                    <div className="flex items-center gap-4 mt-1 text-sm text-slate-500">
-                      <span className="flex items-center gap-1">
-                        <MapPin className="w-4 h-4" /> {loc.address}
-                      </span>
-                    </div>
-                  </button>
-                ))
-              )}
-            </div>
-            <div className="mt-6 flex justify-between">
-              <button
-                onClick={() => setStep(1)}
-                className="px-6 py-3 border border-slate-300 text-slate-700 rounded-xl font-medium hover:bg-slate-50"
-              >
-                Back
-              </button>
-              <button
-                onClick={() => setStep(3)}
-                disabled={!selectedLocation}
-                className="px-6 py-3 bg-red-600 text-white rounded-xl font-medium hover:bg-red-700 disabled:opacity-50"
-              >
-                Next: Select Date & Time
-              </button>
-            </div>
-          </>
-        )}
-
-        {step === 3 && (
-          <>
-            <h2 className="text-lg font-semibold mb-4">Step 3: Select Date & Time</h2>
-            <div className="grid md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">
-                  Preferred Date
-                </label>
-                <input
-                  type="date"
-                  value={selectedDate}
-                  min={new Date().toISOString().split('T')[0]}
-                  onChange={e => setSelectedDate(e.target.value)}
-                  className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">
-                  Preferred Time
-                </label>
-                <select
-                  value={selectedTime}
-                  onChange={e => setSelectedTime(e.target.value)}
-                  className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500"
-                >
-                  <option value="">Select time</option>
-                  <option value="07:00">07:00 - 09:00</option>
-                  <option value="09:00">09:00 - 11:00</option>
-                  <option value="11:00">11:00 - 13:00</option>
-                  <option value="13:00">13:00 - 15:00</option>
-                  <option value="15:00">15:00 - 17:00</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="mt-6 p-4 bg-slate-50 rounded-xl">
-              <h3 className="font-semibold text-slate-900 mb-2">Appointment Summary</h3>
-              <div className="grid grid-cols-2 gap-2 text-sm text-slate-600">
-                <span>Blood Type:</span>
-                <span className="font-medium">{bloodType}</span>
-                <span>Location:</span>
-                <span className="font-medium">{selectedLocation?.name}</span>
-                <span>Date:</span>
-                <span className="font-medium">{selectedDate}</span>
-                <span>Time:</span>
-                <span className="font-medium">{selectedTime}</span>
-              </div>
-            </div>
-
-            <div className="mt-6 flex justify-between">
-              <button
-                onClick={() => setStep(2)}
-                className="px-6 py-3 border border-slate-300 text-slate-700 rounded-xl font-medium hover:bg-slate-50"
-              >
-                Back
-              </button>
-              <button
-                onClick={handleSubmit}
-                className="px-6 py-3 bg-red-600 text-white rounded-xl font-medium hover:bg-red-700 flex items-center gap-2"
-              >
-                <CheckCircle className="w-5 h-5" />
-                Confirm Booking
-              </button>
-            </div>
-          </>
-        )}
+        {step === 1 && <><h2 className="text-lg font-semibold mb-4">Step 1: Confirm Blood Type</h2><p className="mb-4">Your blood type from your authenticated profile: <strong>{bloodType || 'Not provided'}</strong></p>{!bloodType && <p role="alert">A blood type is required on your profile before booking.</p>}<button onClick={() => bloodType && setStep(2)} disabled={!bloodType} className="px-6 py-3 bg-red-600 text-white rounded-xl disabled:opacity-50">Next: Select Location</button></>}
+        {step === 2 && <><h2 className="text-lg font-semibold mb-4">Step 2: Select Donation Center</h2><div className="space-y-3 max-h-80 overflow-y-auto">{locations.length === 0 ? <p className="text-slate-500 text-center py-8">No donation centers available.</p> : locations.map(loc => <button key={loc.id} onClick={() => { setSelectedLocation(loc); setSelectedScheduleId(''); }} className={`w-full p-4 rounded-xl border-2 text-left ${center?.id === loc.id ? 'border-red-600 bg-red-50' : 'border-slate-200'}`}><div className="font-semibold">{loc.name}</div><div className="flex items-center gap-1 text-sm text-slate-500"><MapPin className="w-4 h-4" />{loc.address}</div></button>)}</div><div className="mt-6 flex justify-between"><button onClick={() => setStep(1)} className="px-6 py-3 border rounded-xl">Back</button><button onClick={() => setStep(3)} disabled={!center?.id} className="px-6 py-3 bg-red-600 text-white rounded-xl disabled:opacity-50">Next: Select Appointment</button></div></>}
+        {step === 3 && <><h2 className="text-lg font-semibold mb-4">Step 3: Select Available Appointment</h2><label htmlFor="schedule" className="block text-sm font-medium mb-2">Date and time</label><select id="schedule" value={selectedScheduleId} onChange={event => setSelectedScheduleId(event.target.value)} className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl"><option value="">Select an available slot</option>{availableSchedules.map(slot => <option key={slot.id} value={slot.id}>{new Date(slot.donationTime!).toLocaleString()}</option>)}</select>{availableSchedules.length === 0 && <p className="mt-2 text-slate-600">No appointment slots are currently published for this center.</p>}
+          <div className="mt-6 p-4 bg-slate-50 rounded-xl"><h3 className="font-semibold mb-2">Appointment Summary</h3><p>Blood Type: {bloodType}</p><p>Location: {center?.name}</p><p>Date &amp; Time: {selectedSchedule?.donationTime ? new Date(selectedSchedule.donationTime).toLocaleString() : 'Not selected'}</p></div>
+          {booking.isError && <p role="alert" className="mt-3 text-red-700">Booking failed. Your selection is saved; please try again.</p>}
+          <div className="mt-6 flex justify-between"><button onClick={() => setStep(2)} className="px-6 py-3 border rounded-xl">Back</button><button onClick={handleSubmit} disabled={!selectedSchedule || booking.isPending || !bloodType} className="px-6 py-3 bg-red-600 text-white rounded-xl flex items-center gap-2 disabled:opacity-50"><CheckCircle className="w-5 h-5" />{booking.isPending ? 'Booking…' : 'Confirm Booking'}</button></div></>}
       </div>
     </div>
   );
