@@ -49,7 +49,11 @@ export function HospitalRequestForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.recipientInfo) {
+    if (!Number.isInteger(form.quantityUnits) || form.quantityUnits <= 0) {
+      toast.error('Units required must be a positive whole number');
+      return;
+    }
+    if (!form.recipientInfo.trim()) {
       toast.error('Please provide patient information');
       return;
     }
@@ -127,7 +131,7 @@ export function HospitalRequestForm() {
               max={50}
               value={form.quantityUnits}
               onChange={e =>
-                setForm({ ...form, quantityUnits: parseInt(e.target.value) || 1 })
+                setForm({ ...form, quantityUnits: e.target.value === '' ? 0 : Number(e.target.value) })
               }
               className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-red-500"
             />

@@ -51,7 +51,7 @@ export function MainLayout({ children, role }: MainLayoutProps) {
         { to: "/admin/organizations", icon: Building, label: "Organizations" },
         { to: "/admin/audit", icon: FileText, label: "Audit Logs" },
         { to: "/admin/analytics", icon: BarChart3, label: "Analytics" },
-        { to: "/emergency", icon: AlertCircle, label: "Emergency" },
+        { to: "/hospital/emergency", icon: AlertCircle, label: "Monitor Emergencies" },
         { to: "/centers", icon: MapPin, label: "Centers" },
       ];
     }
@@ -60,7 +60,7 @@ export function MainLayout({ children, role }: MainLayoutProps) {
         { to: "/hospital/dashboard", icon: LayoutDashboard, label: "Dashboard" },
         { to: "/hospital/request", icon: Activity, label: "New Request" },
         { to: "/hospital/inventory", icon: Droplet, label: "Inventory" },
-        { to: "/emergency", icon: AlertCircle, label: "Emergency" },
+        { to: "/medicalcenter/emergency", icon: AlertCircle, label: "Monitor Emergencies" },
         { to: "/centers", icon: MapPin, label: "Centers" },
       ];
     }
@@ -186,11 +186,11 @@ export function MainLayout({ children, role }: MainLayoutProps) {
           </div>
           <div className="flex items-center gap-3">
             <Link
-              to="/emergency"
+              to={(role || user?.role || "").toUpperCase() === "HOSPITAL" ? "/hospital/emergency" : (role || user?.role || "").toUpperCase() === "MEDICALCENTER" ? "/medicalcenter/emergency" : "/emergency"}
               className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition-colors"
             >
               <AlertCircle className="w-4 h-4" />
-              Emergency
+              {(role || user?.role || "").toUpperCase() === "HOSPITAL" || (role || user?.role || "").toUpperCase() === "MEDICALCENTER" ? "Monitor Emergencies" : "Raise Emergency"}
             </Link>
             <div className="w-9 h-9 rounded-full bg-red-100 flex items-center justify-center">
               <span className="text-sm font-semibold text-red-600">
