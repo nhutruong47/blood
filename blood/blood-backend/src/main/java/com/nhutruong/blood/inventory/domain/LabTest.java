@@ -22,6 +22,7 @@ public class LabTest {
     private BloodUnit bloodUnit;
 
     @Column(nullable = false)
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String testType;
 
     @Enumerated(EnumType.STRING)
@@ -29,6 +30,7 @@ public class LabTest {
     private LabTestResult result;
 
     @Column(length = 1000)
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String notes;
 
     @Column(nullable = false)

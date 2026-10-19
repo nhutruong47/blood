@@ -30,6 +30,7 @@ public class BloodUnit extends BaseAuditEntity {
     private Long id;
 
     @Column(name = "bag_code", nullable = false, unique = true)
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String bagCode;
 
     @ManyToOne
@@ -53,6 +54,7 @@ public class BloodUnit extends BaseAuditEntity {
     private LocalDate expiryDate;
 
     @Column(name = "storage_location")
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String storageLocation;
 
     @Enumerated(EnumType.STRING)

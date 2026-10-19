@@ -31,6 +31,7 @@ public class BloodRequest extends BaseAuditEntity {
     private Urgency urgency;
 
     @Column(nullable = false)
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String recipientInfo;
 
     @Enumerated(EnumType.STRING)
@@ -50,6 +51,7 @@ public class BloodRequest extends BaseAuditEntity {
     @Column(nullable = false)
     private BloodRequestStatus status = BloodRequestStatus.SUBMITTED;
 
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String staffResponse;
 
     @ManyToOne

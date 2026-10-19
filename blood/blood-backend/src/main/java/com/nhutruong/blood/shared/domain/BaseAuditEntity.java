@@ -29,9 +29,11 @@ public abstract class BaseAuditEntity {
 
     @CreatedBy
     @Column(name = "created_by", updatable = false)
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String createdBy;
 
     @LastModifiedBy
     @Column(name = "updated_by")
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String updatedBy;
 }

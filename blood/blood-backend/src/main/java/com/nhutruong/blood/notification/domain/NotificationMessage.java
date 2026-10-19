@@ -32,12 +32,16 @@ public class NotificationMessage {
     private NotificationStatus status = NotificationStatus.PENDING;
 
     @Column(nullable = false)
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String title;
 
     @Column(length = 1000, nullable = false)
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String body;
 
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String referenceType;
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String referenceId;
 
     @Column(name = "created_at", nullable = false)

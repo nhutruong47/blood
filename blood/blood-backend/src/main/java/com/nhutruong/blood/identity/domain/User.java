@@ -37,6 +37,7 @@ public class User extends BaseAuditEntity implements UserDetails {
     private Long version;
 
     @Column(nullable = false, unique = true)
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String email;
 
     @JsonIgnore
@@ -44,9 +45,11 @@ public class User extends BaseAuditEntity implements UserDetails {
     private String password;
 
     @Column(nullable = false)
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String firstName;
 
     @Column(nullable = false)
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String lastName;
 
     @Enumerated(EnumType.STRING)

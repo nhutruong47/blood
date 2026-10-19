@@ -21,9 +21,11 @@ public class Organization {
     private Long id;
 
     @Column(nullable = false, unique = true)
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String code;
 
     @Column(nullable = false)
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String name;
 
     @Enumerated(EnumType.STRING)
@@ -34,9 +36,13 @@ public class Organization {
     @Column(nullable = false)
     private OrganizationStatus status = OrganizationStatus.PENDING_VERIFICATION;
 
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String licenseNumber;
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String phone;
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String email;
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String address;
     private Double latitude;
     private Double longitude;

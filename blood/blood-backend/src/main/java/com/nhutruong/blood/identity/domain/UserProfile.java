@@ -35,6 +35,7 @@ public class UserProfile {
     private User user;
 
     @Column(length = 30)
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String phone;
 
     private LocalDate birthDate;
@@ -44,6 +45,7 @@ public class UserProfile {
     private Gender gender = Gender.UNSPECIFIED;
 
     @Column(length = 500)
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String address;
 
     private Double latitude;

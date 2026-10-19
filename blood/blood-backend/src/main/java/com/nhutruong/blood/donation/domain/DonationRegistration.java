@@ -23,13 +23,16 @@ public class DonationRegistration {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String medicalCenterName;
     private LocalDate donationDate;
 
     @Enumerated(EnumType.STRING)
     private BloodGroup bloodGroup;
 
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String healthStatus;
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String donorNotes;
     private double weight;
     private int amount;

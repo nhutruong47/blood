@@ -29,13 +29,16 @@ public class Shipment {
     @Enumerated(EnumType.STRING)
     private ShipmentStatus status;
 
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String courierName;
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String courierPhone;
 
     private LocalDateTime pickedUpAt;
     private LocalDateTime deliveredAt;
 
     private Double temperatureAtPickup;
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String notes;
 
     @Builder.Default

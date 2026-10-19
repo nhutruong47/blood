@@ -25,18 +25,23 @@ public class DonationLocation {
     private Long id;
 
     @Column(nullable = false)
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String name;
 
     @Column(nullable = false)
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String address;
 
     private Double latitude;
     private Double longitude;
     @Column(nullable = false, unique = true)
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String slug;
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String seoTitle;
 
     @Column(length = 500)
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String seoDescription;
 
     private boolean published = true;

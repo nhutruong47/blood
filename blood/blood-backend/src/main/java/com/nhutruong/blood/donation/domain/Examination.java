@@ -34,6 +34,7 @@ public class Examination {
     @Enumerated(EnumType.STRING)
     private ExaminationStatus status;
 
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String deferralReason;
     private LocalDateTime nextEligibleDate;
 
@@ -41,6 +42,7 @@ public class Examination {
     private User reviewedBy;
 
     private LocalDateTime reviewedAt;
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String healthNotes;
 
     @PrePersist

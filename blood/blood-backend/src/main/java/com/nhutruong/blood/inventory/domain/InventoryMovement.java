@@ -35,6 +35,7 @@ public class InventoryMovement {
     private BloodUnitStatus toStatus;
 
     @Column(length = 1000)
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String reason;
 
     @Column(name = "created_at", nullable = false)

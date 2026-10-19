@@ -37,6 +37,7 @@ public class DonorMatchRecommendation {
     private Integer priorityScore;
 
     @Column(length = 500)
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String reason;
 
     @Column(name = "created_at", nullable = false)

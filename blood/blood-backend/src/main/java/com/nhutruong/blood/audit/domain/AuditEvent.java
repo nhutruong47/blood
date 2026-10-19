@@ -36,6 +36,7 @@ public class AuditEvent {
     private String entityId;
 
     @Column(length = 1000)
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String reason;
 
     @Column(name = "ip_address")

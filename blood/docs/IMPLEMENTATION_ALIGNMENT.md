@@ -84,12 +84,20 @@ Regenerating after an entity change:
   --spring.jpa.properties.jakarta.persistence.schema-generation.create-source=metadata"
 ```
 
-**Known gap:** Hibernate emits `varchar` for `String` columns. On SQL Server that is single-byte, so
-Vietnamese diacritics in user-entered text (names, addresses, notes) are at risk of loss. The
-baseline deliberately matches the entity mappings as generated — hand-converting it to `nvarchar`
-would desynchronise it from the mappings and could fail `ddl-auto=validate` — so this needs a
-deliberate mapping change (e.g. `@JdbcTypeCode`/`columnDefinition` on the affected fields) plus an
-integration test against a real SQL Server instance.
+**Vietnamese Unicode mapping:** User-facing and descriptive `String` fields are annotated with
+`@UnicodeStringMapping` (a small project meta-annotation over Hibernate's `@JdbcTypeCode(SqlTypes.NVARCHAR)`).
+This makes the entity model—not hand-edited DDL—the schema authority and renders those columns as
+SQL Server `nvarchar`. Fixed enum-backed strings and technical secrets/identifiers remain `varchar`.
+The additive `V3__VietnameseTextColumns.sql` converts matching fields while preserving their existing
+lengths and nullability; V1 remains immutable. SQL Server `nvarchar(n)` measures UTF-16 code units,
+so keeping existing bounded lengths (30–1000) does not halve the character capacity; `nvarchar(max)`
+is avoided because these fields are bounded, indexed values or short user-entered text.
+
+`VietnameseTextRoundTripTests` checks that Vietnamese names/address values survive entity persistence
+and retrieval under the H2 test profile. H2 stores Unicode even for `varchar`, so this proves the
+application-layer round trip only. It does not demonstrate SQL Server's code-page behavior or execute
+the migration against SQL Server; those checks remain necessary when a SQL Server instance is
+available.
 
 ## Secrets and Profiles
 

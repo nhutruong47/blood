@@ -24,7 +24,9 @@ public class ShipmentCheckpoint {
     @JoinColumn(name = "shipment_id")
     private Shipment shipment;
 
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String location;
+    @com.nhutruong.blood.shared.domain.UnicodeStringMapping
     private String description;
     private LocalDateTime timestamp;
     private Double temperatureReading;
