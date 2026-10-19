@@ -30,8 +30,8 @@ public class BloodRequestController {
         this.bloodRequestService = bloodRequestService;
     }
 
-    @PostMapping({"/api/request-blood", "/api/medicalcenter/request"})
-    @PreAuthorize("hasRole('MEDICALCENTER')")
+    @PostMapping({"/api/request-blood", "/api/medicalcenter/request", "/api/hospital/request", "/api/blood-requests"})
+    @PreAuthorize("hasAnyRole('HOSPITAL', 'MEDICALCENTER')")
     public ApiResponse<BloodRequestResponse> createRequest(
             @Valid @RequestBody CreateBloodRequestRequest request,
             @AuthenticationPrincipal User medicalCenter
@@ -40,8 +40,8 @@ public class BloodRequestController {
         return ApiResponse.success("Blood request submitted", BloodRequestResponse.from(bloodRequest));
     }
 
-    @GetMapping("/api/medicalcenter/my-requests")
-    @PreAuthorize("hasRole('MEDICALCENTER')")
+    @GetMapping({"/api/medicalcenter/my-requests", "/api/hospital/my-requests", "/api/requests/my-requests"})
+    @PreAuthorize("hasAnyRole('HOSPITAL', 'MEDICALCENTER')")
     public ApiResponse<PageResponse<BloodRequestResponse>> getMyRequests(
             @AuthenticationPrincipal User medicalCenter,
             @RequestParam(defaultValue = "0") int page,

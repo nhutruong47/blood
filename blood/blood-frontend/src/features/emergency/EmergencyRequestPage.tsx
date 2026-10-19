@@ -183,6 +183,7 @@ export function EmergencyRequestPage() {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 -mt-4">
         <div className="bg-white rounded-xl shadow-lg p-2 flex">
           <button
+            type="button"
             onClick={() => setRequestType("hospital")}
             className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg font-medium transition-all ${
               requestType === "hospital"
@@ -194,6 +195,7 @@ export function EmergencyRequestPage() {
             Hospital / Medical Center
           </button>
           <button
+            type="button"
             onClick={() => setRequestType("public")}
             className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg font-medium transition-all ${
               requestType === "public"
@@ -202,12 +204,47 @@ export function EmergencyRequestPage() {
             }`}
           >
             <User className="w-5 h-5" />
-            Public / Individual
+            Public / Individual Guidance
           </button>
         </div>
       </div>
 
-      {/* Form */}
+      {requestType === "public" ? (
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="bg-white rounded-2xl shadow-sm p-8 text-center space-y-4">
+            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto text-red-600">
+              <Phone className="w-8 h-8" />
+            </div>
+            <h2 className="text-xl font-bold text-slate-900">Direct Citizen Emergency Protocol</h2>
+            <p className="text-slate-600 max-w-lg mx-auto text-sm leading-relaxed">
+              Blood and blood components are regulated medical biologicals that can only be dispensed directly to licensed healthcare institutions (hospitals and blood centers) with verified cold-chain infrastructure.
+            </p>
+            <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-left text-sm text-amber-900 max-w-lg mx-auto space-y-2">
+              <p className="font-semibold">If you or a patient needs immediate blood transfusion:</p>
+              <ul className="list-disc list-inside space-y-1 text-amber-800">
+                <li>Notify the hospital treating physician to initiate emergency blood requisition.</li>
+                <li>Call national emergency medical services: <strong>115</strong>.</li>
+                <li>Call the 24/7 Regional Blood Center Emergency Hotline: <strong>028-3955-7858</strong> (Cho Ray Blood Bank).</li>
+              </ul>
+            </div>
+            <div className="pt-2 flex justify-center gap-3">
+              <a
+                href="tel:115"
+                className="px-5 py-2.5 bg-red-600 text-white rounded-xl font-semibold hover:bg-red-700 transition-colors inline-flex items-center gap-2"
+              >
+                <Phone className="w-4 h-4" /> Call 115
+              </a>
+              <a
+                href="/login"
+                className="px-5 py-2.5 border border-slate-300 text-slate-700 rounded-xl font-semibold hover:bg-slate-50 transition-colors"
+              >
+                Hospital Staff Sign In
+              </a>
+            </div>
+          </div>
+        </div>
+      ) : (
+      /* Form */
       <form onSubmit={handleSubmit} className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="space-y-6">
           {/* Contact Information */}
@@ -466,6 +503,7 @@ export function EmergencyRequestPage() {
           </div>
         </div>
       </form>
+      )}
     </div>
   );
 }

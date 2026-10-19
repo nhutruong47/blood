@@ -33,6 +33,18 @@ class EnterpriseWorkflowSmokeTests extends AbstractIntegrationTest {
     @Autowired
     private BloodUnitRepository bloodUnitRepository;
 
+    @Autowired
+    private com.nhutruong.blood.donation.infrastructure.DonationLocationRepository donationLocationRepository;
+
+    @Autowired
+    private com.nhutruong.blood.donation.infrastructure.DonationScheduleRepository donationScheduleRepository;
+
+    @Autowired
+    private com.nhutruong.blood.identity.infrastructure.UserProfileRepository userProfileRepository;
+
+    @Autowired
+    private com.nhutruong.blood.notification.application.NotificationService notificationService;
+
 
     @Test
     void createsAndVerifiesOrganization() throws Exception {
@@ -256,6 +268,129 @@ class EnterpriseWorkflowSmokeTests extends AbstractIntegrationTest {
                                 {"reason": "not my call"}
                                 """))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void hospitalCanCreateAndQueryOwnBloodRequests() throws Exception {
+        User hospital = saveUser("hosp-req@example.com", Role.HOSPITAL, BloodGroup.B_POSITIVE);
+        String token = tokenFor(hospital);
+
+        String createBody = """
+                {
+                  "bloodGroup": "B_POSITIVE",
+                  "urgency": "URGENT",
+                  "recipientInfo": "Surgery Patient Ward 3",
+                  "componentType": "WHOLE_BLOOD",
+                  "quantityUnits": 3,
+                  "latitude": 10.75,
+                  "longitude": 106.66
+                }
+                """;
+
+        mockMvc.perform(post("/api/hospital/request")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType("application/json")
+                        .content(createBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("SUBMITTED"))
+                .andExpect(jsonPath("$.data.bloodGroup").value("B_POSITIVE"))
+                .andExpect(jsonPath("$.data.quantityUnits").value(3));
+
+        mockMvc.perform(get("/api/hospital/my-requests")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content.length()").value(1))
+                .andExpect(jsonPath("$.data.content[0].recipientInfo").value("Surgery Patient Ward 3"));
+    }
+
+    @Test
+    void donorCanQueryMyAppointmentsAndStaffCanCheckIn() throws Exception {
+        User donor = saveUser("donor-apt@example.com", Role.DONOR, BloodGroup.A_POSITIVE);
+        User staff = saveUser("staff-checkin@example.com", Role.STAFF, BloodGroup.O_POSITIVE);
+        String donorToken = tokenFor(donor);
+        String staffToken = tokenFor(staff);
+
+        var location = new com.nhutruong.blood.donation.domain.DonationLocation();
+        location.setName("Cho Ray Blood Donation Center");
+        location.setSlug("cho-ray-center");
+        location.setAddress("201B Nguyen Chi Thanh");
+        location.setLatitude(10.7553);
+        location.setLongitude(106.6672);
+        location.setCreatedBy(staff);
+        location = donationLocationRepository.save(location);
+
+        var schedule = new com.nhutruong.blood.donation.domain.DonationSchedule();
+        schedule.setLocation(location);
+        schedule.setDonationTime(java.time.LocalDateTime.now().plusDays(2).withHour(9).withMinute(0));
+        schedule.setCapacity(50);
+        schedule = donationScheduleRepository.save(schedule);
+
+        String bookBody = """
+                {
+                  "scheduleId": %d,
+                  "donorNotes": "First time donor"
+                }
+                """.formatted(schedule.getId());
+
+        mockMvc.perform(post("/api/donate/appointments")
+                        .header("Authorization", "Bearer " + donorToken)
+                        .contentType("application/json")
+                        .content(bookBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("SUBMITTED"));
+
+        String myApts = mockMvc.perform(get("/api/donate/my-appointments")
+                        .header("Authorization", "Bearer " + donorToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].status").value("SUBMITTED"))
+                .andExpect(jsonPath("$.data[0].locationName").value("Cho Ray Blood Donation Center"))
+                .andReturn().getResponse().getContentAsString();
+
+        Integer regId = JsonPath.read(myApts, "$.data[0].id");
+
+        mockMvc.perform(post("/api/donate/registrations/{id}/check-in", regId)
+                        .header("Authorization", "Bearer " + staffToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("CHECKED_IN"));
+
+        mockMvc.perform(get("/api/donate/my-appointments")
+                        .header("Authorization", "Bearer " + donorToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].status").value("CHECKED_IN"));
+    }
+
+    @Test
+    void userCanQueryAndReadNotifications() throws Exception {
+        User user = saveUser("notif-user@example.com", Role.DONOR, BloodGroup.O_POSITIVE);
+        String token = tokenFor(user);
+
+        notificationService.sendNotification(user, "Appointment confirmed for tomorrow");
+
+        String listResp = mockMvc.perform(get("/api/notifications")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(1))
+                .andExpect(jsonPath("$.data.content[0].body").value("Appointment confirmed for tomorrow"))
+                .andExpect(jsonPath("$.data.content[0].read").value(false))
+                .andReturn().getResponse().getContentAsString();
+
+        mockMvc.perform(get("/api/notifications/unread-count")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.unreadCount").value(1));
+
+        Integer notifId = JsonPath.read(listResp, "$.data.content[0].id");
+
+        mockMvc.perform(post("/api/notifications/{id}/read", notifId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.read").value(true));
+
+        mockMvc.perform(get("/api/notifications/unread-count")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.unreadCount").value(0));
     }
 
     private User saveUser(String email, Role role, BloodGroup bloodGroup) {

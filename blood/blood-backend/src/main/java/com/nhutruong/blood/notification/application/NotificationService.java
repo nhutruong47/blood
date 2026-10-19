@@ -41,4 +41,41 @@ public class NotificationService {
         message.setBody(body);
         notificationRepository.save(message);
     }
+
+    @Transactional(readOnly = true)
+    public org.springframework.data.domain.Page<NotificationMessage> getMyNotifications(User recipient, org.springframework.data.domain.Pageable pageable) {
+        return notificationRepository.findByRecipientOrderByCreatedAtDesc(recipient, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public long getUnreadCount(User recipient) {
+        return notificationRepository.countByRecipientAndStatus(recipient, com.nhutruong.blood.notification.domain.NotificationStatus.PENDING)
+                + notificationRepository.countByRecipientAndStatus(recipient, com.nhutruong.blood.notification.domain.NotificationStatus.SENT);
+    }
+
+    @Transactional
+    public NotificationMessage markAsRead(Long id, User recipient) {
+        NotificationMessage message = notificationRepository.findById(id)
+                .orElseThrow(() -> new com.nhutruong.blood.shared.exception.BusinessException(
+                        com.nhutruong.blood.shared.exception.ErrorCode.NOT_FOUND, "Notification not found"));
+        if (!message.getRecipient().getId().equals(recipient.getId())) {
+            throw new com.nhutruong.blood.shared.exception.BusinessException(
+                    com.nhutruong.blood.shared.exception.ErrorCode.FORBIDDEN, "Access denied to notification");
+        }
+        message.setStatus(com.nhutruong.blood.notification.domain.NotificationStatus.READ);
+        return notificationRepository.save(message);
+    }
+
+    @Transactional
+    public void markAllAsRead(User recipient) {
+        List<NotificationMessage> list = notificationRepository.findByRecipientAndStatusIn(
+                recipient, List.of(
+                        com.nhutruong.blood.notification.domain.NotificationStatus.PENDING,
+                        com.nhutruong.blood.notification.domain.NotificationStatus.SENT
+                ));
+        for (NotificationMessage msg : list) {
+            msg.setStatus(com.nhutruong.blood.notification.domain.NotificationStatus.READ);
+        }
+        notificationRepository.saveAll(list);
+    }
 }

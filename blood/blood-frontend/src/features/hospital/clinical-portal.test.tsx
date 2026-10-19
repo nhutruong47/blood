@@ -7,7 +7,10 @@ import { MedicalCenterDashboard } from '../medicalcenter/MedicalCenterDashboard'
 
 const mockRequests = vi.hoisted(() => vi.fn());
 const mockStock = vi.hoisted(() => vi.fn());
-vi.mock('@/shared/api/generated/blood-request-controller/blood-request-controller', () => ({ useGetPendingRequests: mockRequests }));
+vi.mock('@/shared/api/generated/blood-request-controller/blood-request-controller', () => ({
+  useGetPendingRequests: mockRequests,
+  useGetMyRequests: mockRequests,
+}));
 vi.mock('@/shared/api/generated/inventory-controller/inventory-controller', () => ({ useStock: mockStock }));
 
 const wrap = (node: React.ReactNode) => render(<MemoryRouter>{node}</MemoryRouter>);

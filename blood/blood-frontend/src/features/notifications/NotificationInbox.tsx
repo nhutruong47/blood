@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   Bell,
   Check,
@@ -8,13 +8,16 @@ import {
   Calendar,
   Settings,
   Inbox,
+  Loader2,
 } from "lucide-react";
 import { EmptyState } from "@/shared/components/EmptyState";
 import { formatRelativeTime } from "@/shared/utils/format";
+import { customInstance } from "@/shared/api/axios-instance";
+import { toast } from "sonner";
 
 type NotificationType = "request" | "emergency" | "appointment" | "system";
 
-interface Notification {
+interface NotificationItem {
   id: number;
   title: string;
   body: string;
@@ -22,65 +25,6 @@ interface Notification {
   read: boolean;
   type: NotificationType;
 }
-
-const INITIAL_NOTIFICATIONS: Notification[] = [
-  {
-    id: 1,
-    title: "Emergency Blood Request",
-    body: "Your blood type (O+) is urgently needed at Cho Ray Hospital for a critical patient.",
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(),
-    read: false,
-    type: "emergency",
-  },
-  {
-    id: 2,
-    title: "Appointment Reminder",
-    body: "Your donation appointment is tomorrow at 9:00 AM at District 1 Blood Bank.",
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 20).toISOString(),
-    read: false,
-    type: "appointment",
-  },
-  {
-    id: 3,
-    title: "Certificate Issued",
-    body: "Your donation certificate has been generated. Thank you for saving lives!",
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(),
-    read: true,
-    type: "system",
-  },
-  {
-    id: 4,
-    title: "Blood Request Match",
-    body: "A nearby request for A- blood has been posted. You may be a match.",
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString(),
-    read: false,
-    type: "request",
-  },
-  {
-    id: 5,
-    title: "Donation Completed",
-    body: "Thank you for your recent donation. Your next eligible donation date is in 56 days.",
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(),
-    read: true,
-    type: "system",
-  },
-  {
-    id: 6,
-    title: "Appointment Confirmed",
-    body: "Your appointment at Binh Thanh Medical Hub on Friday at 2:00 PM is confirmed.",
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(),
-    read: true,
-    type: "appointment",
-  },
-  {
-    id: 7,
-    title: "Critical Shortage Alert",
-    body: "O- blood supply is critically low. If you are O-, please consider donating this week.",
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 10).toISOString(),
-    read: false,
-    type: "emergency",
-  },
-];
 
 type FilterType = "all" | "unread" | "request" | "emergency" | "appointment" | "system";
 
@@ -107,9 +51,44 @@ const TYPE_COLOR: Record<NotificationType, string> = {
   system: "bg-slate-100 text-slate-700",
 };
 
+function inferType(refType?: string, title?: string): NotificationType {
+  const t = (refType || "").toLowerCase() + " " + (title || "").toLowerCase();
+  if (t.includes("emergency") || t.includes("urgent")) return "emergency";
+  if (t.includes("request")) return "request";
+  if (t.includes("appointment") || t.includes("schedule")) return "appointment";
+  return "system";
+}
+
 export function NotificationInbox() {
-  const [notifications, setNotifications] = useState<Notification[]>(INITIAL_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<FilterType>("all");
+
+  const fetchNotifications = () => {
+    customInstance<{ data?: { content?: any[] } }>({ url: "/api/notifications", method: "GET" })
+      .then((res: any) => {
+        const content = res?.data?.content || res?.content || (Array.isArray(res?.data) ? res.data : []);
+        const mapped: NotificationItem[] = content.map((n: any) => ({
+          id: n.id,
+          title: n.title,
+          body: n.body,
+          createdAt: n.createdAt,
+          read: Boolean(n.read || n.status === "READ"),
+          type: inferType(n.referenceType, n.title),
+        }));
+        setNotifications(mapped);
+      })
+      .catch(() => {
+        setNotifications([]);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  };
+
+  useEffect(() => {
+    fetchNotifications();
+  }, []);
 
   const unreadCount = useMemo(() => notifications.filter((n) => !n.read).length, [notifications]);
 
@@ -119,12 +98,23 @@ export function NotificationInbox() {
     return notifications.filter((n) => n.type === filter);
   }, [notifications, filter]);
 
-  const markAllRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  const markAllRead = async () => {
+    try {
+      await customInstance({ url: "/api/notifications/read-all", method: "POST" });
+      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+      toast.success("All notifications marked as read");
+    } catch {
+      toast.error("Could not mark all notifications as read");
+    }
   };
 
-  const markRead = (id: number) => {
-    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+  const markRead = async (id: number) => {
+    try {
+      await customInstance({ url: `/api/notifications/${id}/read`, method: "POST" });
+      setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    } catch {
+      toast.error("Could not mark notification as read");
+    }
   };
 
   const counts: Record<FilterType, number> = {
@@ -196,13 +186,18 @@ export function NotificationInbox() {
       </div>
 
       {/* Notifications list */}
-      {filtered.length === 0 ? (
+      {loading ? (
+        <div className="p-12 text-center text-slate-500">
+          <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-slate-400" />
+          <p>Loading notifications...</p>
+        </div>
+      ) : filtered.length === 0 ? (
         <EmptyState
           title="No notifications"
           description={
             filter === "unread"
               ? "You're all caught up! No unread notifications."
-              : "Nothing here right now."
+              : "No notifications yet. You will receive updates about your appointments, requests, and alerts here."
           }
           icon={<Inbox className="w-8 h-8 text-slate-400" aria-hidden="true" />}
         />
@@ -236,12 +231,14 @@ export function NotificationInbox() {
                       >
                         {notif.title}
                       </h3>
-                      <time
-                        className="text-xs text-slate-500 flex-shrink-0"
-                        dateTime={notif.createdAt}
-                      >
-                        {formatRelativeTime(notif.createdAt)}
-                      </time>
+                      {notif.createdAt && (
+                        <time
+                          className="text-xs text-slate-500 flex-shrink-0"
+                          dateTime={notif.createdAt}
+                        >
+                          {formatRelativeTime(notif.createdAt)}
+                        </time>
+                      )}
                     </div>
                     <p className="text-sm text-slate-600 mt-1">{notif.body}</p>
                     {!notif.read && (

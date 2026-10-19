@@ -44,6 +44,29 @@ public class DonationController {
                 AppointmentResponse.from(donationService.createAppointment(request, donor)));
     }
 
+    @GetMapping("/my-appointments")
+    @PreAuthorize("hasRole('DONOR')")
+    public ApiResponse<java.util.List<AppointmentResponse>> getMyAppointments(@AuthenticationPrincipal User donor) {
+        return ApiResponse.success(donationService.getMyAppointments(donor));
+    }
+
+    @GetMapping("/queue")
+    @PreAuthorize("hasAnyRole('STAFF', 'MEDICALCENTER', 'ADMIN', 'MEDICAL_STAFF')")
+    public ApiResponse<java.util.List<AppointmentResponse>> getTodayQueue(
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate date,
+            @RequestParam(required = false) String medicalCenterName
+    ) {
+        return ApiResponse.success(donationService.getQueue(date, medicalCenterName));
+    }
+
+    @PostMapping("/registrations/{id}/check-in")
+    @PreAuthorize("hasAnyRole('STAFF', 'MEDICALCENTER', 'ADMIN', 'MEDICAL_STAFF')")
+    public ApiResponse<AppointmentResponse> checkIn(
+            @PathVariable Long id,
+            @AuthenticationPrincipal User staff
+    ) {
+        return ApiResponse.success("Donor checked in successfully", donationService.checkIn(id, staff));
+    }
 
     @PostMapping("/register")
     @PreAuthorize("hasRole('DONOR')")

@@ -17,11 +17,14 @@ public record AppointmentResponse(
         String donorName = registration.getDonor() == null
                 ? null
                 : registration.getDonor().getFirstName() + " " + registration.getDonor().getLastName();
+        LocalDateTime dateTime = registration.getSchedule() != null && registration.getSchedule().getDonationTime() != null
+                ? registration.getSchedule().getDonationTime()
+                : (registration.getDonationDate() != null ? registration.getDonationDate().atStartOfDay() : null);
         return new AppointmentResponse(
                 registration.getId(),
                 donorName,
                 registration.getBloodGroup() != null ? registration.getBloodGroup().name() : null,
-                registration.getDonationDate() != null ? registration.getDonationDate().atStartOfDay() : null,
+                dateTime,
                 registration.getMedicalCenterName(),
                 registration.getStatus() != null ? registration.getStatus().name() : null,
                 registration.getMedicalCenterName()

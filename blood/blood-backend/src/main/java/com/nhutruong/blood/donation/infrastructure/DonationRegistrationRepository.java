@@ -12,4 +12,10 @@ public interface DonationRegistrationRepository extends JpaRepository<DonationRe
             String medicalCenterName,
             Collection<com.nhutruong.blood.donation.domain.DonationRegistrationStatus> statuses
     );
+
+    java.util.List<DonationRegistration> findByDonorOrderByCreatedAtDesc(com.nhutruong.blood.identity.domain.User donor);
+
+    java.util.List<DonationRegistration> findByDonationDateOrderByCreatedAtDesc(LocalDate donationDate);
+
+    java.util.List<DonationRegistration> findByMedicalCenterNameAndDonationDateOrderByCreatedAtDesc(String medicalCenterName, LocalDate donationDate);
 }

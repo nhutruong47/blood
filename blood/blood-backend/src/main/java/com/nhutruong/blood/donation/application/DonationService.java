@@ -70,6 +70,41 @@ public class DonationService {
         return donationRegistrationRepository.save(registration);
     }
 
+    @Transactional(readOnly = true)
+    public java.util.List<com.nhutruong.blood.donation.application.dto.AppointmentResponse> getMyAppointments(User donor) {
+        return donationRegistrationRepository.findByDonorOrderByCreatedAtDesc(donor)
+                .stream()
+                .map(com.nhutruong.blood.donation.application.dto.AppointmentResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.List<com.nhutruong.blood.donation.application.dto.AppointmentResponse> getQueue(java.time.LocalDate date, String medicalCenterName) {
+        java.time.LocalDate queryDate = date != null ? date : java.time.LocalDate.now();
+        java.util.List<DonationRegistration> list;
+        if (medicalCenterName != null && !medicalCenterName.isBlank()) {
+            list = donationRegistrationRepository.findByMedicalCenterNameAndDonationDateOrderByCreatedAtDesc(
+                    medicalCenterName.trim(), queryDate);
+        } else {
+            list = donationRegistrationRepository.findByDonationDateOrderByCreatedAtDesc(queryDate);
+        }
+        return list.stream().map(com.nhutruong.blood.donation.application.dto.AppointmentResponse::from).toList();
+    }
+
+    @Transactional
+    public com.nhutruong.blood.donation.application.dto.AppointmentResponse checkIn(Long registrationId, User staff) {
+        DonationRegistration registration = donationRegistrationRepository.findById(registrationId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Registration not found"));
+        if (registration.getStatus() != com.nhutruong.blood.donation.domain.DonationRegistrationStatus.SUBMITTED
+                && registration.getStatus() != com.nhutruong.blood.donation.domain.DonationRegistrationStatus.UNDER_REVIEW) {
+            throw new BusinessException(ErrorCode.BUSINESS_RULE_VIOLATION,
+                    "Registration cannot be checked in from status: " + registration.getStatus());
+        }
+        registration.setStatus(com.nhutruong.blood.donation.domain.DonationRegistrationStatus.CHECKED_IN);
+        DonationRegistration saved = donationRegistrationRepository.save(registration);
+        return com.nhutruong.blood.donation.application.dto.AppointmentResponse.from(saved);
+    }
+
     private DonationSchedule findAvailableSchedule(Long scheduleId, java.time.LocalDate requestedDate) {
         DonationSchedule schedule = scheduleRepository.findById(scheduleId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Donation schedule not found"));

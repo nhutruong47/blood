@@ -1,8 +1,8 @@
 import { Activity, CheckCircle, Clock } from 'lucide-react';
-import { useGetPendingRequests } from '@/shared/api/generated/blood-request-controller/blood-request-controller';
+import { useGetMyRequests } from '@/shared/api/generated/blood-request-controller/blood-request-controller';
 
 export function HospitalDashboard() {
-  const { data: response, isLoading, isError, refetch } = useGetPendingRequests();
+  const { data: response, isLoading, isError, refetch } = useGetMyRequests(undefined);
   const requests = response?.data?.data?.content ?? [];
 
   return (

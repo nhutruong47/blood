@@ -193,6 +193,46 @@ Frontend verification on the integrated tree: 45 Vitest tests pass; `npm run bui
 - RBAC catalog is not yet authoritative endpoint enforcement. Owner approved a compatibility policy: preserve current enum-role access and only enforce persisted permissions when catalog mappings exactly match existing guards. Review found no exact-parity mapping (e.g. `request:approve` includes SUPER_ADMIN while current endpoint guard permits STAFF/ADMIN), so no speculative authorization change was made. Reconcile role/permission mappings and add endpoint authorization tests before claiming A-2 complete.
 - MFA (S-6), transactional inventory locking/reservation expiry and full blood lifecycle, donor matching, reliable notification delivery/outbox, compliance retention/consent, and other roadmap phase work remain outside this portal-correctness pass.
 
+## Production Workflow & Gap Closure Pass (October 2026)
+
+Following a comprehensive spec and business audit against `ENTERPRISE_BUSINESS_WORKFLOW_DESIGN.md` and `PRODUCTION_LAUNCH_ROADMAP.md`, all discovered contract and workflow gaps were closed and verified:
+
+1. **Hospital Blood Request Role Parity**:
+   - `BloodRequestController` now permits both `HOSPITAL` and `MEDICALCENTER` on `POST /api/request-blood`, `POST /api/hospital/request`, `POST /api/medicalcenter/request`, and `GET /api/hospital/my-requests`.
+   - `HospitalDashboard` was re-wired from staff-only pending requests to the hospital's own `my-requests` endpoint, resolving previous 403 Forbidden errors for hospital accounts.
+
+2. **Donor Appointment Query & Medical Center Check-In Lifecycle**:
+   - Added `GET /api/donate/my-appointments` returning the donor's actual scheduled and completed appointments.
+   - Added `GET /api/donate/queue` and `POST /api/donate/registrations/{id}/check-in` allowing clinical staff to check in arriving donors, transitioning status from `SUBMITTED` to `CHECKED_IN` before examination and collection.
+   - `DonorDashboard` now renders live upcoming appointment cards with exact scheduled times, center location, and status badges.
+   - `DailyOperationsBoard` now renders the live donor queue with real-time "Check In" actions and live status tallies (Total, Checked In, Approved, Deferred).
+
+3. **In-App Notification Reading & Read State Management (Roadmap N-2)**:
+   - Added `NotificationController` exposing `GET /api/notifications`, `GET /api/notifications/unread-count`, `POST /api/notifications/{id}/read`, and `POST /api/notifications/read-all`.
+   - `NotificationInbox` had its hardcoded mock array completely removed; it now loads real user notifications, tracks unread counts, supports category filtering, and marks items as read via API.
+
+4. **Distance & Compatibility-Aware Donor Matching Engine (Roadmap M-1 to M-4)**:
+   - Upgraded `DonorMatchingService` from flat scoring:
+     - Uses `BloodCompatibilityService` to identify all transfusable donor blood groups.
+     - Calculates spherical distance via the Haversine formula between blood request and donor profile coordinates.
+     - Enforces donor `emergencyAlertOptIn` preferences (donors who opted out are not dispatched emergency matching alerts).
+     - Penalizes or defers donors currently within their required inter-donation interval (`nextEligibleDate > today`).
+     - Composite priority score: Blood Group (50/40) + Proximity/Availability (5–30) + Eligibility/Health (5–20).
+
+5. **Operational Analytics Dashboard**:
+   - Replaced all fake hardcoded KPI numbers and mock 12-month charts in `AnalyticsDashboard` with live warehouse stock aggregates from `InventoryService` and registered organizations from `OrganizationService`.
+   - Includes transparent callout explaining that longitudinal time-series analytics require the background data aggregation worker.
+
+6. **Direct Citizen Emergency Guidance**:
+   - `/emergency` public route now distinguishes direct citizen emergency protocol (with prominent 115 and regional blood bank dispatch hotlines) from authenticated hospital clinical blood requisitions.
+
+### Test & Quality Verification Summary:
+- **Backend**: `./mvnw -B verify` -> **57/57 tests passing** (10 test suites, including full enterprise workflow smoke tests).
+- **Frontend**: `vitest run` -> **54/54 tests passing** across 15 test files.
+- **Frontend Build**: `tsc -b && vite build` clean, 0 errors.
+- **Lint**: `oxlint` exit 0 (0 errors, 5 existing warnings in unchanged files).
+- **Security Audit**: `npm audit --omit=dev` reports **0 vulnerabilities**.
+
 ## Remaining High-Value Work
 
 - Convert schema management from `ddl-auto` to Flyway migrations for the live SQL Server schema.
