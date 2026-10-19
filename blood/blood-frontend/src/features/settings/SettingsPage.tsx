@@ -68,7 +68,8 @@ function NotificationsTab() {
   const enabled = profileQuery.data?.data?.data?.emergencyAlertOptIn ?? false;
   const updateOptIn = async (value: boolean) => {
     setSaving(true);
-    try { await updateMutation.mutateAsync({ data: { emergencyAlertOptIn: value } }); await profileQuery.refetch(); toast.success("Emergency matching preference saved."); }
+    try { const profile = profileQuery.data?.data?.data;
+      await updateMutation.mutateAsync({ data: { phone: profile?.phone ?? undefined, birthDate: profile?.birthDate, gender: profile?.gender, address: profile?.address ?? undefined, latitude: profile?.latitude, longitude: profile?.longitude, emergencyAlertOptIn: value } }); await profileQuery.refetch(); toast.success("Emergency matching preference saved."); }
     catch { toast.error("Could not save this preference. Please retry."); }
     finally { setSaving(false); }
   };

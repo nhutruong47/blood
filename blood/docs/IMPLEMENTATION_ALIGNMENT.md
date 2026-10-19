@@ -171,6 +171,28 @@ leaving every row count unchanged, so it is re-entrant. Column definitions and c
 names were checked against Hibernate's own SQL Server dialect output for the new entities. Executing
 the original T-SQL against a real SQL Server instance is still outstanding (no server available here).
 
+## Customer Portal Trust & Workflow Pass (October 2026)
+
+Changes integrated on `fix/portal-trust-ux` after code audit of donor, admin, hospital and medical-center screens:
+
+- Donor booking now selects a published future schedule from `GET /api/public/locations` and submits its `scheduleId` through `POST /api/donate/appointments`. The backend uses the authenticated donor's blood group and checks schedule capacity. UI only confirms after a successful response; expired schedules, missing selection, loading/error states and API failure are covered by tests.
+- Center cards no longer invent contact phone numbers or opening hours; unknown values are shown as not provided. Center links use the valid donor booking route and selected center state.
+- Admin audit viewer no longer renders fabricated event records or inert filter/export controls. Admin dashboard separates loading/error/empty/count states and labels unsupported analytics unavailable. Organization queue uses real verify/reject mutations; a separate queue-specific test/mobile audit remains desirable.
+- Hospital and medical-center dashboards no longer report unsupported metrics as real counts; loading/error/retry states were added where supported. Unsupported medical-center daily check-in queue/actions were removed. Hospital request quantity and lab unit IDs are validated.
+- Emergency sidebar/header destinations route hospital and medical-center staff to their protected portals; ordinary/donor emergency navigation stays public.
+- Legacy calendar booking route now directs users to the API-backed booking flow instead of claiming a local selection was booked.
+- Settings profile contact/address update uses `PUT /api/profile` and preserves hidden server fields. Emergency opt-in is persisted through the profile API, but the UI states that this is not a delivery guarantee. Unsupported email/SMS/push/newsletter and password-change controls were removed/replaced with unavailable states.
+- Forgot-password page no longer claims a reset email was sent: backend currently has no reset-token or email-delivery implementation.
+
+Frontend verification on the integrated tree: 45 Vitest tests pass; `npm run build` passes; `npm run lint` exits 0 with five remaining warnings; `npm audit --omit=dev` reports 0 production vulnerabilities. Vite still warns that the main minified chunk exceeds 500 kB. Local browser checks covered public centers at desktop/390px (no horizontal overflow), real seeded center cards, and unauthenticated protected-route redirects. Authenticated role journeys were not browser-tested because no approved test credentials were supplied.
+
+### Explicit production / pilot blockers
+
+- No real SQL Server was available. V1–V3 Flyway migrations, Hibernate `validate`, existing-data upgrade, and Unicode preservation must be tested on the supported SQL Server engine before production.
+- No staging/deployment environment, DNS/TLS, SMTP/email, or SMS provider was supplied. Do not claim a deployed service or email/SMS delivery. Password reset remains unavailable until a secure token lifecycle and delivery channel are implemented and tested.
+- RBAC catalog is not yet authoritative endpoint enforcement. Owner approved a compatibility policy: preserve current enum-role access and only enforce persisted permissions when catalog mappings exactly match existing guards. Review found no exact-parity mapping (e.g. `request:approve` includes SUPER_ADMIN while current endpoint guard permits STAFF/ADMIN), so no speculative authorization change was made. Reconcile role/permission mappings and add endpoint authorization tests before claiming A-2 complete.
+- MFA (S-6), transactional inventory locking/reservation expiry and full blood lifecycle, donor matching, reliable notification delivery/outbox, compliance retention/consent, and other roadmap phase work remain outside this portal-correctness pass.
+
 ## Remaining High-Value Work
 
 - Convert schema management from `ddl-auto` to Flyway migrations for the live SQL Server schema.

@@ -36,6 +36,14 @@ describe('SettingsPage', () => {
     await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ data: expect.objectContaining({ phone: '222', address: 'Old address', birthDate: '1990-01-01', gender: 'FEMALE', latitude: 10, longitude: 106, emergencyAlertOptIn: true }) }));
   });
 
+  it('preserves hidden profile fields when saving emergency opt-in', async () => {
+    vi.mocked(useGetProfile).mockReturnValue({ data: { data: { data: { phone: '111', address: 'Old address', birthDate: '1990-01-01', gender: 'FEMALE', latitude: 10, longitude: 106, emergencyAlertOptIn: false } } } } as never);
+    render(<SettingsPage />);
+    fireEvent.click(screen.getByRole('tab', { name: /notifications/i }));
+    fireEvent.click(screen.getByLabelText(/allow emergency matching/i));
+    await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ data: expect.objectContaining({ phone: '111', address: 'Old address', birthDate: '1990-01-01', gender: 'FEMALE', latitude: 10, longitude: 106, emergencyAlertOptIn: true }) }));
+  });
+
   it('does not present a fake password-change form without a backend endpoint', () => {
     render(<SettingsPage />);
     fireEvent.click(screen.getByRole('tab', { name: /security/i }));
