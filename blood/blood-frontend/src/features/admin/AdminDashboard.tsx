@@ -1,105 +1,109 @@
-import { useEffect, useState } from 'react';
-import { Users, Building, Droplet, AlertTriangle } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { AlertTriangle, Building, Loader2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useMe } from '@/shared/api/generated/auth-controller/auth-controller';
 import { AXIOS_INSTANCE } from '@/shared/api/axios-instance';
-import { Link } from 'react-router-dom';
+
+type PendingState = 'loading' | 'loaded' | 'error';
 
 export function AdminDashboard() {
   const { data } = useMe();
+  // useMe is generated through customInstance, which unwraps AxiosResponse to ApiResponse.
   const user = (data?.data as any)?.data;
+  const [pendingOrganizations, setPendingOrganizations] = useState(0);
+  const [state, setState] = useState<PendingState>('loading');
 
-  // Counts start as null so the UI shows "not loaded" rather than a fabricated "--" that looks like
-  // real data once populated. Only the pending-organization count has a cheap existing endpoint.
-  const [pendingOrganizations, setPendingOrganizations] = useState<number | null>(null);
+  const loadPendingOrganizations = useCallback(async () => {
+    setState('loading');
+    try {
+      // This is a raw Axios instance, so the ApiResponse payload is response.data.data.
+      const response = await AXIOS_INSTANCE.get('/api/organizations', {
+        params: { status: 'PENDING_VERIFICATION' },
+      });
+      setPendingOrganizations((response.data?.data ?? []).length);
+      setState('loaded');
+    } catch {
+      setState('error');
+    }
+  }, []);
 
   useEffect(() => {
-    AXIOS_INSTANCE.get('/api/organizations', { params: { status: 'PENDING_VERIFICATION' } })
-      .then((response) => setPendingOrganizations((response.data?.data ?? []).length))
-      .catch(() => setPendingOrganizations(null));
-  }, []);
+    void loadPendingOrganizations();
+  }, [loadPendingOrganizations]);
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Admin Dashboard</h1>
         <span className="text-sm text-slate-500">
           Welcome, {user?.firstName} {user?.lastName}
         </span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard
-          icon={<Users className="w-6 h-6" />}
-          label="Total Users"
-          value="--"
-          color="bg-blue-500"
-        />
-        <StatCard
-          icon={<Building className="w-6 h-6" />}
-          label="Organizations"
-          value="--"
-          color="bg-purple-500"
-        />
-        <StatCard
-          icon={<Droplet className="w-6 h-6" />}
-          label="Blood Units"
-          value="--"
-          color="bg-red-500"
-        />
-        <StatCard
-          icon={<AlertTriangle className="w-6 h-6" />}
-          label="Pending Organizations"
-          value={pendingOrganizations === null ? '--' : String(pendingOrganizations)}
-          color="bg-orange-500"
-        />
-      </div>
+      <section aria-label="Available admin metrics" className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+        <div className="bg-white rounded-xl border border-slate-200 p-6 flex items-center gap-4">
+          <div className="w-12 h-12 bg-orange-500 rounded-lg flex items-center justify-center text-white shrink-0">
+            <AlertTriangle className="w-6 h-6" aria-hidden="true" />
+          </div>
+          <div>
+            <p className="text-sm text-slate-500">Pending Organizations</p>
+            {state === 'loading' ? (
+              <p role="status" className="text-sm font-medium text-slate-600 flex items-center gap-2 mt-1">
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> Loading count…
+              </p>
+            ) : state === 'error' ? (
+              <p className="text-sm font-medium text-red-700 mt-1">Count unavailable</p>
+            ) : (
+              <p className="text-2xl font-bold">{pendingOrganizations}</p>
+            )}
+          </div>
+        </div>
+        <div className="bg-white rounded-xl border border-slate-200 p-6 flex items-center gap-4">
+          <div className="w-12 h-12 bg-purple-500 rounded-lg flex items-center justify-center text-white shrink-0">
+            <Building className="w-6 h-6" aria-hidden="true" />
+          </div>
+          <div>
+            <p className="text-sm text-slate-500">Other analytics</p>
+            <p className="text-sm font-medium text-slate-600 mt-1">Not available yet</p>
+          </div>
+        </div>
+      </section>
 
-      <div className="bg-white rounded-xl border border-slate-200 p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold">Organization Approval Queue</h2>
+      <section className="bg-white rounded-xl border border-slate-200 p-6" aria-labelledby="approval-heading">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 id="approval-heading" className="text-lg font-semibold">Organization Approval Queue</h2>
           <Link
             to="/admin/organizations"
-            className="text-sm font-medium text-red-600 hover:text-red-700"
+            className="text-sm font-medium text-red-600 hover:text-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             Review queue
           </Link>
         </div>
-        <p className="text-slate-500">
-          {pendingOrganizations === null
-            ? 'Could not load the approval queue.'
-            : pendingOrganizations === 0
-            ? 'No pending organizations to review.'
-            : `${pendingOrganizations} organization(s) awaiting verification.`}
-        </p>
-      </div>
-    </div>
-  );
-}
 
-function StatCard({
-  icon,
-  label,
-  value,
-  color,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-  color: string;
-}) {
-  return (
-    <div className="bg-white rounded-xl border border-slate-200 p-6">
-      <div className="flex items-center gap-4">
-        <div
-          className={`w-12 h-12 ${color} rounded-lg flex items-center justify-center text-white`}
-        >
-          {icon}
-        </div>
-        <div>
-          <p className="text-sm text-slate-500">{label}</p>
-          <p className="text-2xl font-bold">{value}</p>
-        </div>
-      </div>
+        {state === 'loading' && (
+          <p role="status" className="text-slate-600">Loading pending organizations…</p>
+        )}
+        {state === 'error' && (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 text-red-700">
+            <p>Could not load the approval queue.</p>
+            <button
+              type="button"
+              onClick={() => void loadPendingOrganizations()}
+              className="px-3 py-2 rounded-lg border border-red-300 hover:bg-red-50 font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+        {state === 'loaded' && pendingOrganizations === 0 && (
+          <p className="text-slate-600">No pending organizations to review.</p>
+        )}
+        {state === 'loaded' && pendingOrganizations > 0 && (
+          <p className="text-slate-600">
+            {pendingOrganizations} organization{pendingOrganizations === 1 ? '' : 's'} awaiting verification.
+          </p>
+        )}
+      </section>
     </div>
   );
 }
