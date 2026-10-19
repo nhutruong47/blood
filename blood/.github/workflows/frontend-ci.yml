@@ -1,0 +1,41 @@
+name: Frontend CI
+
+on:
+  push:
+    branches: [ "main", "feature/**", "fix/**" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  test-and-build:
+    name: Test, Build & Lint Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: blood/blood-frontend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: blood/blood-frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Unit & Component Tests
+        run: npm test
+
+      - name: Run Production Build & Typecheck
+        run: npm run build
+
+      - name: Run Linter
+        run: npm run lint
+
+      - name: Audit Production Dependencies
+        run: npm audit --omit=dev

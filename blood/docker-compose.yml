@@ -28,6 +28,13 @@ services:
       - MSSQL_SA_PASSWORD=${MSSQL_SA_PASSWORD:?set MSSQL_SA_PASSWORD in .env}
       - MSSQL_PID=Developer
 
+  frontend:
+    build: ./blood-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - app
+
   prometheus:
     image: prom/prometheus
     ports:
