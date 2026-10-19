@@ -60,7 +60,7 @@ export function MainLayout({ children, role }: MainLayoutProps) {
         { to: "/hospital/dashboard", icon: LayoutDashboard, label: "Dashboard" },
         { to: "/hospital/request", icon: Activity, label: "New Request" },
         { to: "/hospital/inventory", icon: Droplet, label: "Inventory" },
-        { to: "/medicalcenter/emergency", icon: AlertCircle, label: "Monitor Emergencies" },
+        { to: "/hospital/emergency", icon: AlertCircle, label: "Monitor Emergencies" },
         { to: "/centers", icon: MapPin, label: "Centers" },
       ];
     }
@@ -69,7 +69,7 @@ export function MainLayout({ children, role }: MainLayoutProps) {
         { to: "/medicalcenter/dashboard", icon: LayoutDashboard, label: "Dashboard" },
         { to: "/medicalcenter/operations", icon: Users, label: "Daily Operations" },
         { to: "/medicalcenter/lab", icon: TestTube, label: "Lab Tests" },
-        { to: "/emergency", icon: AlertCircle, label: "Emergency" },
+        { to: "/medicalcenter/emergency", icon: AlertCircle, label: "Monitor Emergencies" },
       ];
     }
     if (roleUpper === "DONOR") {
@@ -92,6 +92,11 @@ export function MainLayout({ children, role }: MainLayoutProps) {
       { to: "/blood-compatibility", icon: Droplet, label: "Blood Types" },
     ];
   })();
+
+  const roleUpper = (role || user?.role || "").toUpperCase();
+  const isClinicalRole = ["MEDICALCENTER", "STAFF", "LAB_STAFF", "MEDICAL_STAFF"].includes(roleUpper);
+  const emergencyPath = roleUpper === "HOSPITAL" ? "/hospital/emergency" : isClinicalRole ? "/medicalcenter/emergency" : "/emergency";
+  const canMonitorEmergencies = roleUpper === "HOSPITAL" || isClinicalRole;
 
   const isActive = (path: string) => location.pathname === path || location.pathname.startsWith(path + "/");
 
@@ -120,8 +125,10 @@ export function MainLayout({ children, role }: MainLayoutProps) {
             <span className="font-bold text-xl text-slate-800">Blood Connect</span>
           </Link>
           <button
-            onClick={() => setSidebarOpen(false)}
-            className="lg:hidden p-2 hover:bg-slate-100 rounded-lg"
+          type="button"
+          aria-label="Close navigation menu"
+          onClick={() => setSidebarOpen(false)}
+          className="lg:hidden p-2 hover:bg-slate-100 rounded-lg"
           >
             <X className="w-5 h-5" />
           </button>
@@ -135,7 +142,7 @@ export function MainLayout({ children, role }: MainLayoutProps) {
           </div>
         )}
 
-        <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
+        <nav id="primary-navigation" aria-label="Primary navigation" className="flex-1 min-h-0 p-4 space-y-1 overflow-y-auto">
           {navItems.map((item) => (
             <Link
               key={item.to}
@@ -175,6 +182,10 @@ export function MainLayout({ children, role }: MainLayoutProps) {
         <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 lg:px-6">
           <div className="flex items-center gap-4">
             <button
+              type="button"
+              aria-label="Open navigation menu"
+              aria-expanded={sidebarOpen}
+              aria-controls="primary-navigation"
               onClick={() => setSidebarOpen(true)}
               className="lg:hidden p-2 hover:bg-slate-100 rounded-lg"
             >
@@ -186,11 +197,12 @@ export function MainLayout({ children, role }: MainLayoutProps) {
           </div>
           <div className="flex items-center gap-3">
             <Link
-              to={(role || user?.role || "").toUpperCase() === "HOSPITAL" ? "/hospital/emergency" : (role || user?.role || "").toUpperCase() === "MEDICALCENTER" ? "/medicalcenter/emergency" : "/emergency"}
+              to={emergencyPath}
               className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition-colors"
+              aria-label={canMonitorEmergencies ? "Monitor Emergencies" : "Raise Emergency"}
             >
               <AlertCircle className="w-4 h-4" />
-              {(role || user?.role || "").toUpperCase() === "HOSPITAL" || (role || user?.role || "").toUpperCase() === "MEDICALCENTER" ? "Monitor Emergencies" : "Raise Emergency"}
+              {canMonitorEmergencies ? "Monitor Emergencies" : "Raise Emergency"}
             </Link>
             <div className="w-9 h-9 rounded-full bg-red-100 flex items-center justify-center">
               <span className="text-sm font-semibold text-red-600">
