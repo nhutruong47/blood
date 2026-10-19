@@ -2,11 +2,8 @@ import { Activity, CheckCircle, Clock } from 'lucide-react';
 import { useGetPendingRequests } from '@/shared/api/generated/blood-request-controller/blood-request-controller';
 
 export function HospitalDashboard() {
-  const { data: response } = useGetPendingRequests();
-  const requests = ((response?.data as any)?.data as any[]) || [];
-  const fulfilledToday = requests.filter(
-    (r: any) => r.status === 'FULFILLED'
-  ).length;
+  const { data: response, isLoading, isError, refetch } = useGetPendingRequests();
+  const requests = response?.data?.data?.content ?? [];
 
   return (
     <div className="space-y-6">
@@ -25,7 +22,7 @@ export function HospitalDashboard() {
             <CheckCircle className="w-5 h-5 text-green-600" />
             <span className="font-semibold">Fulfilled Today</span>
           </div>
-          <p className="text-3xl font-bold">{fulfilledToday}</p>
+          <p className="text-3xl font-bold">--</p>
         </div>
         <div className="bg-white rounded-xl border border-slate-200 p-6">
           <div className="flex items-center gap-3 mb-2">
@@ -46,7 +43,14 @@ export function HospitalDashboard() {
             New Request
           </a>
         </div>
-        {requests.length === 0 ? (
+        {isLoading ? (
+          <p className="text-slate-500 text-center py-8">Loading requests...</p>
+        ) : isError ? (
+          <div className="text-center py-8 text-red-600">
+            <p>Unable to load requests.</p>
+            <button onClick={() => refetch()} className="underline">Retry</button>
+          </div>
+        ) : requests.length === 0 ? (
           <p className="text-slate-500 text-center py-8">
             No requests yet. Create your first blood request.
           </p>

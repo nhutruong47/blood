@@ -1,12 +1,9 @@
 import { Users, Droplet, Activity, Calendar } from 'lucide-react';
 import { useStock } from '@/shared/api/generated/inventory-controller/inventory-controller';
-import { useGetPendingRequests } from '@/shared/api/generated/blood-request-controller/blood-request-controller';
 
 export function MedicalCenterDashboard() {
-  const { data: stockResponse, isLoading } = useStock();
-  const { data: requestResponse } = useGetPendingRequests();
-  const stocks = ((stockResponse?.data as any)?.data as any[]) || [];
-  const requests = ((requestResponse?.data as any)?.data as any[]) || [];
+  const { data: stockResponse, isLoading, isError, refetch } = useStock();
+  const stocks = stockResponse?.data?.data ?? [];
 
   return (
     <div className="space-y-6">
@@ -22,13 +19,13 @@ export function MedicalCenterDashboard() {
         <StatCard
           icon={<Droplet className="w-6 h-6" />}
           label="Blood Units Collected"
-          value={stocks.length.toString()}
+          value="--"
           color="bg-red-500"
         />
         <StatCard
           icon={<Activity className="w-6 h-6" />}
           label="Pending Lab Tests"
-          value={requests.length.toString()}
+          value="--"
           color="bg-yellow-500"
         />
         <StatCard
@@ -48,6 +45,11 @@ export function MedicalCenterDashboard() {
           <h2 className="text-lg font-semibold mb-4">Inventory Status</h2>
           {isLoading ? (
             <p className="text-slate-500 text-center py-8">Loading inventory...</p>
+          ) : isError ? (
+            <div className="text-center py-8 text-red-600">
+              <p>Unable to load inventory.</p>
+              <button onClick={() => refetch()} className="underline">Retry</button>
+            </div>
           ) : stocks.length === 0 ? (
             <p className="text-slate-500 text-center py-8">No inventory data.</p>
           ) : (

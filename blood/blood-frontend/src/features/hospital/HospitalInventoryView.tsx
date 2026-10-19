@@ -13,8 +13,8 @@ const SHORT_BG: Record<string, string> = {
 };
 
 export function HospitalInventoryView() {
-  const { data: stockResponse, isLoading } = useStock();
-  const stocks = ((stockResponse?.data as any)?.data as any[]) || [];
+  const { data: stockResponse, isLoading, isError, refetch } = useStock();
+  const stocks = stockResponse?.data?.data ?? [];
 
   const grouped = stocks.reduce((acc: Record<string, any[]>, item: any) => {
     const bg = SHORT_BG[item.bloodGroup] || item.bloodGroup;
@@ -35,6 +35,11 @@ export function HospitalInventoryView() {
       {isLoading ? (
         <div className="flex justify-center py-12">
           <Loader2 className="w-8 h-8 animate-spin text-red-600" />
+        </div>
+      ) : isError ? (
+        <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-red-600">
+          <p>Unable to load inventory.</p>
+          <button onClick={() => refetch()} className="underline">Retry</button>
         </div>
       ) : stocks.length === 0 ? (
         <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500">

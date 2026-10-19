@@ -26,8 +26,9 @@ export function LabTestEntryForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.unitId) {
-      toast.error('Please enter the blood unit ID');
+    const unitId = Number(form.unitId);
+    if (!/^\d+$/.test(form.unitId) || !Number.isSafeInteger(unitId) || unitId <= 0) {
+      toast.error('Enter a valid positive blood unit ID');
       return;
     }
     try {
@@ -59,6 +60,8 @@ export function LabTestEntryForm() {
           </label>
           <input
             type="number"
+            min="1"
+            step="1"
             value={form.unitId}
             required
             onChange={e => setForm({ ...form, unitId: e.target.value })}
