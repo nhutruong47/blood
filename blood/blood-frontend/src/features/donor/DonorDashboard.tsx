@@ -1,13 +1,11 @@
 import { Calendar, Droplet, Award, Bell, Download } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
 export function DonorDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [emergencyOptIn, setEmergencyOptIn] = useState(true);
   const bloodType = user?.bloodGroup?.replace('_', ' ') || '--';
 
   const handleDownloadCertificate = () => {
@@ -92,21 +90,17 @@ export function DonorDashboard() {
             <div>
               <p className="font-medium">Emergency Matching Opt-in</p>
               <p className="text-sm text-slate-500">
-                Receive SMS alerts when your blood type is urgently needed
+                Emergency matching notifications are not currently available.
               </p>
             </div>
           </div>
           <button
-            onClick={() => setEmergencyOptIn(!emergencyOptIn)}
-            className={`w-12 h-7 rounded-full transition-colors ${
-              emergencyOptIn ? 'bg-red-600' : 'bg-slate-300'
-            }`}
+            type="button"
+            disabled
+            aria-label="Emergency matching notifications unavailable"
+            className="w-12 h-7 rounded-full bg-slate-300 opacity-60 cursor-not-allowed"
           >
-            <div
-              className={`w-5 h-5 bg-white rounded-full shadow transition-transform ${
-                emergencyOptIn ? 'translate-x-6' : 'translate-x-1'
-              }`}
-            />
+            <div className="w-5 h-5 bg-white rounded-full shadow translate-x-1" />
           </button>
         </div>
       </div>

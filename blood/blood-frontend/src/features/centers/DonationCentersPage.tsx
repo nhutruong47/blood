@@ -35,8 +35,6 @@ interface Center {
   available?: boolean;
 }
 
-const DEFAULT_OPEN_HOURS = "07:00 - 17:00";
-const DEFAULT_PHONE = "(028) 3822-1234";
 
 function responseData<T>(response: unknown): T[] {
   const body = response as { data?: T[] | { data?: T[] } } | undefined;
@@ -97,8 +95,8 @@ export function DonationCentersPage() {
       address: loc.address || "",
       lat: loc.latitude,
       lng: loc.longitude,
-      phone: DEFAULT_PHONE,
-      openHours: DEFAULT_OPEN_HOURS,
+      phone: loc.phone,
+      openHours: loc.openHours,
       available: loc.published !== false,
       slug: loc.slug,
     }));
@@ -112,8 +110,8 @@ export function DonationCentersPage() {
       address: item.location?.address || "",
       lat: item.location?.latitude,
       lng: item.location?.longitude,
-      phone: DEFAULT_PHONE,
-      openHours: DEFAULT_OPEN_HOURS,
+      phone: item.location?.phone,
+      openHours: item.location?.openHours,
       available: item.location?.published !== false,
       distance: item.distanceKm,
       slug: item.location?.slug,
@@ -377,13 +375,17 @@ function CenterCard({ center }: { center: Center }) {
         <div className="space-y-2 mb-4">
           <div className="flex items-center gap-2 text-sm text-slate-600">
             <Clock className="w-4 h-4 text-slate-400" aria-hidden="true" />
-            <span>{center.openHours}</span>
+            <span>{center.openHours || "Hours not provided"}</span>
           </div>
           <div className="flex items-center gap-2 text-sm text-slate-600">
             <Phone className="w-4 h-4 text-slate-400" aria-hidden="true" />
-            <a href={`tel:${center.phone}`} className="hover:text-red-600">
-              {center.phone}
-            </a>
+            {center.phone ? (
+              <a href={`tel:${center.phone}`} className="hover:text-red-600">
+                {center.phone}
+              </a>
+            ) : (
+              <span>Phone not provided</span>
+            )}
           </div>
         </div>
 
@@ -399,7 +401,8 @@ function CenterCard({ center }: { center: Center }) {
             <ExternalLink className="w-3 h-3" aria-hidden="true" />
           </a>
           <Link
-            to={`/book/${center.id}`}
+            to="/donor/book"
+            state={{ center }}
             className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-red-600 text-red-600 rounded-xl font-medium hover:bg-red-50 transition-colors"
           >
             <Calendar className="w-4 h-4" aria-hidden="true" />
