@@ -1,6 +1,7 @@
 package com.nhutruong.blood.shared.web;
 
 import com.nhutruong.blood.identity.domain.User;
+import com.nhutruong.blood.shared.security.ClientIpResolver;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -20,17 +21,24 @@ import java.io.IOException;
 @Order(2)
 public class AuditContextFilter implements Filter {
 
+    private final ClientIpResolver clientIpResolver;
+
+    public AuditContextFilter(ClientIpResolver clientIpResolver) {
+        this.clientIpResolver = clientIpResolver;
+    }
+
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
         HttpServletRequest httpRequest = (HttpServletRequest) request;
         try {
-            String ip = getClientIp(httpRequest);
+            String ip = clientIpResolver.resolve(httpRequest);
+            String deviceId = resolveDeviceId(httpRequest);
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
             if (authentication != null && authentication.getPrincipal() instanceof User user) {
-                AuditContext.set(user, ip);
+                AuditContext.set(user, ip, deviceId);
             } else {
-                AuditContext.set(null, ip);
+                AuditContext.set(null, ip, deviceId);
             }
             chain.doFilter(request, response);
         } finally {
@@ -38,15 +46,19 @@ public class AuditContextFilter implements Filter {
         }
     }
 
-    private String getClientIp(HttpServletRequest request) {
-        String xForwarded = request.getHeader("X-Forwarded-For");
-        if (xForwarded != null && !xForwarded.isBlank()) {
-            return xForwarded.split(",")[0].trim();
+    /**
+     * Records an explicit client device header when present, otherwise falls back to a truncated
+     * user agent so audit entries are still attributable to a device class.
+     */
+    private String resolveDeviceId(HttpServletRequest request) {
+        String deviceId = request.getHeader("X-Device-ID");
+        if (deviceId != null && !deviceId.isBlank()) {
+            return deviceId.trim();
         }
-        String xReal = request.getHeader("X-Real-IP");
-        if (xReal != null && !xReal.isBlank()) {
-            return xReal;
+        String userAgent = request.getHeader("User-Agent");
+        if (userAgent == null || userAgent.isBlank()) {
+            return null;
         }
-        return request.getRemoteAddr();
+        return userAgent.length() <= 200 ? userAgent : userAgent.substring(0, 200);
     }
 }

@@ -62,15 +62,23 @@ public class AuthService {
         return saved;
     }
 
-    @Transactional
-    public String login(LoginRequest request) {
+    /**
+     * Verifies the credentials and returns the authenticated user together with a freshly signed
+     * access token. Callers must not read the identity out of {@link SecurityContextHolder}: the
+     * login endpoint is public and the context is not a reliable carrier of the result.
+     */
+    @Transactional(readOnly = true)
+    public AuthenticatedLogin login(LoginRequest request) {
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.email().trim().toLowerCase(), request.password())
         );
 
-        SecurityContextHolder.getContext().setAuthentication(authentication);
+        User user = (User) authentication.getPrincipal();
+        return new AuthenticatedLogin(jwtTokenProvider.generateToken(authentication), user);
+    }
 
-        return jwtTokenProvider.generateToken(authentication);
+    /** Access token plus the principal it was issued for. */
+    public record AuthenticatedLogin(String accessToken, User user) {
     }
 
     public String redirectFor(Role role) {

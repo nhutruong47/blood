@@ -35,13 +35,12 @@ interface MainLayoutProps {
 export function MainLayout({ children, role }: MainLayoutProps) {
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
 
+  // Route through the auth context so the server revokes the refresh token and denies the access
+  // token; clearing localStorage alone would leave the session valid server-side.
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("refreshToken");
-    localStorage.removeItem("user");
-    window.location.href = "/login";
+    logout();
   };
 
   const navItems: NavItem[] = (() => {

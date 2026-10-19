@@ -2,26 +2,14 @@ package com.nhutruong.blood;
 
 import com.nhutruong.blood.donation.domain.DonationLocation;
 import com.nhutruong.blood.donation.infrastructure.DonationLocationRepository;
-import com.nhutruong.blood.audit.infrastructure.AuditEventRepository;
-import com.nhutruong.blood.bloodrequest.infrastructure.BloodRequestRepository;
 import com.nhutruong.blood.identity.domain.Role;
 import com.nhutruong.blood.identity.domain.User;
 import com.nhutruong.blood.identity.domain.UserStatus;
 import com.nhutruong.blood.identity.infrastructure.UserRepository;
-import com.nhutruong.blood.inventory.infrastructure.BloodUnitRepository;
-import com.nhutruong.blood.inventory.infrastructure.InventoryMovementRepository;
-import com.nhutruong.blood.inventory.infrastructure.LabTestRepository;
-import com.nhutruong.blood.matching.infrastructure.DonorMatchRecommendationRepository;
-import com.nhutruong.blood.notification.infrastructure.NotificationMessageRepository;
-import com.nhutruong.blood.organization.infrastructure.OrganizationMemberRepository;
-import com.nhutruong.blood.organization.infrastructure.OrganizationRepository;
 import com.nhutruong.blood.shared.domain.BloodGroup;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
@@ -29,10 +17,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@ActiveProfiles("test")
-class PublicApiSmokeTests {
+class PublicApiSmokeTests extends AbstractIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -43,47 +28,8 @@ class PublicApiSmokeTests {
     @Autowired
     private DonationLocationRepository locationRepository;
 
-    @Autowired
-    private NotificationMessageRepository notificationRepository;
-
-    @Autowired
-    private DonorMatchRecommendationRepository recommendationRepository;
-
-    @Autowired
-    private InventoryMovementRepository movementRepository;
-
-    @Autowired
-    private LabTestRepository labTestRepository;
-
-    @Autowired
-    private BloodUnitRepository bloodUnitRepository;
-
-    @Autowired
-    private BloodRequestRepository bloodRequestRepository;
-
-    @Autowired
-    private OrganizationMemberRepository organizationMemberRepository;
-
-    @Autowired
-    private OrganizationRepository organizationRepository;
-
-    @Autowired
-    private AuditEventRepository auditEventRepository;
-
     @BeforeEach
-    void setUp() {
-        notificationRepository.deleteAll();
-        recommendationRepository.deleteAll();
-        movementRepository.deleteAll();
-        labTestRepository.deleteAll();
-        bloodUnitRepository.deleteAll();
-        bloodRequestRepository.deleteAll();
-        organizationMemberRepository.deleteAll();
-        organizationRepository.deleteAll();
-        auditEventRepository.deleteAll();
-        locationRepository.deleteAll();
-        userRepository.deleteAll();
-
+    void seedFixtures() {
         User medicalCenter = new User();
         medicalCenter.setEmail("center@example.com");
         medicalCenter.setPassword("password");

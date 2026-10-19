@@ -10,32 +10,48 @@ import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
+import java.time.Instant;
 import java.util.Date;
 import java.util.UUID;
 
+/**
+ * Issues and verifies stateless HS256 access tokens.
+ *
+ * <p>The signing secret is validated once at startup by {@link SecurityPropertiesValidator}; this
+ * class only asserts the invariant that the key is usable for HMAC-SHA256.
+ */
 @Slf4j
 @Component
 public class JwtTokenProvider {
 
-    private static final int MIN_SECRET_LENGTH = 32;
+    private static final int MIN_SECRET_BYTES = SecurityPropertiesValidator.MIN_SECRET_BYTES;
+    private static final String ISSUER = "blood-donation-platform";
 
-    @Value("${app.jwt-secret}")
-    private String jwtSecret;
+    private final String jwtSecret;
+    private final long jwtExpirationDate;
 
-    @Value("${app.jwt-expiration-milliseconds:86400000}")
-    private long jwtExpirationDate;
+    public JwtTokenProvider(
+            @Value("${app.jwt-secret}") String jwtSecret,
+            @Value("${app.jwt-expiration-milliseconds:86400000}") long jwtExpirationDate
+    ) {
+        this.jwtSecret = jwtSecret;
+        this.jwtExpirationDate = jwtExpirationDate;
+        if (jwtSecret == null || jwtSecret.getBytes(StandardCharsets.UTF_8).length < MIN_SECRET_BYTES) {
+            // Defence in depth: never sign with a key that cannot be safely verified.
+            throw new IllegalStateException(
+                    "app.jwt-secret is missing or shorter than " + MIN_SECRET_BYTES + " bytes.");
+        }
+    }
 
     public String generateToken(Authentication authentication) {
         UserDetails userDetails = (UserDetails) authentication.getPrincipal();
-        String username = userDetails.getUsername();
         Date currentDate = new Date();
         Date expireDate = new Date(currentDate.getTime() + jwtExpirationDate);
 
         return Jwts.builder()
                 .id(UUID.randomUUID().toString())
-                .issuer("blood-donation-platform")
-                .subject(username)
+                .issuer(ISSUER)
+                .subject(userDetails.getUsername())
                 .claim("roles", userDetails.getAuthorities().stream()
                         .map(authority -> authority.getAuthority())
                         .toList())
@@ -45,39 +61,30 @@ public class JwtTokenProvider {
                 .compact();
     }
 
-    private SecretKey getSigningKey() {
-        String secret = ensureSecureSecret();
-        byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
-        return Keys.hmacShaKeyFor(keyBytes);
+    public long getExpirationMilliseconds() {
+        return jwtExpirationDate;
     }
 
-    private String ensureSecureSecret() {
-        if (jwtSecret == null || jwtSecret.isEmpty()) {
-            throw new IllegalStateException(
-                    "CRITICAL: app.jwt-secret is not configured. "
-                            + "Set a secure secret (min 256 bits / 32 chars) in application-prod.properties. "
-                            + "Generated secret is FORBIDDEN in production."
-            );
-        }
-        if (jwtSecret.length() < MIN_SECRET_LENGTH) {
-            String message = "JWT secret too short (" + jwtSecret.length()
-                    + " chars). Minimum 32 chars required.";
-            if (Arrays.stream(new String[]{""})
-                    .anyMatch(profile -> System.getProperty("spring.profiles.active", "").contains("prod"))) {
-                throw new IllegalStateException(message);
-            }
-            log.warn("WARN: {}", message);
-        }
-        return jwtSecret;
+    private SecretKey getSigningKey() {
+        return Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
     }
 
     public String getUsername(String token) {
         return parseClaims(token).getSubject();
     }
 
+    public String getTokenId(String token) {
+        return parseClaims(token).getId();
+    }
+
+    public Instant getExpiration(String token) {
+        return parseClaims(token).getExpiration().toInstant();
+    }
+
     public Claims parseClaims(String token) {
         return Jwts.parser()
                 .verifyWith(getSigningKey())
+                .requireIssuer(ISSUER)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
@@ -88,7 +95,7 @@ public class JwtTokenProvider {
             parseClaims(token);
             return true;
         } catch (ExpiredJwtException ex) {
-            log.warn("JWT token expired: {}", ex.getMessage());
+            log.debug("JWT token expired: {}", ex.getMessage());
         } catch (UnsupportedJwtException ex) {
             log.warn("Unsupported JWT token: {}", ex.getMessage());
         } catch (MalformedJwtException ex) {
@@ -103,8 +110,7 @@ public class JwtTokenProvider {
 
     public boolean isTokenExpired(String token) {
         try {
-            Claims claims = parseClaims(token);
-            return claims.getExpiration().before(new Date());
+            return parseClaims(token).getExpiration().before(new Date());
         } catch (ExpiredJwtException ex) {
             return true;
         }

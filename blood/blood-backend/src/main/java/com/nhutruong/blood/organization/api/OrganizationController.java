@@ -10,8 +10,10 @@ import com.nhutruong.blood.organization.application.dto.AddMemberRequest;
 import com.nhutruong.blood.organization.application.dto.CreateOrganizationRequest;
 import com.nhutruong.blood.organization.application.dto.OrganizationMemberResponse;
 import com.nhutruong.blood.organization.application.dto.OrganizationResponse;
+import com.nhutruong.blood.organization.application.dto.RejectOrganizationRequest;
 import com.nhutruong.blood.organization.domain.Organization;
 import com.nhutruong.blood.organization.domain.OrganizationMember;
+import com.nhutruong.blood.organization.domain.OrganizationStatus;
 import com.nhutruong.blood.organization.infrastructure.OrganizationMemberRepository;
 import com.nhutruong.blood.shared.api.ApiResponse;
 import com.nhutruong.blood.shared.exception.BusinessException;
@@ -25,6 +27,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDateTime;
@@ -71,8 +74,27 @@ public class OrganizationController {
 
     @GetMapping
     @PreAuthorize("isAuthenticated()")
-    public ApiResponse<List<OrganizationResponse>> all() {
-        return ApiResponse.success(organizationService.all().stream().map(OrganizationResponse::from).toList());
+    public ApiResponse<List<OrganizationResponse>> all(
+            @RequestParam(required = false) OrganizationStatus status
+    ) {
+        // The admin approval queue asks for PENDING_VERIFICATION; without a filter it still gets the
+        // full list, so existing callers keep their contract.
+        List<Organization> organizations = status == null
+                ? organizationService.all()
+                : organizationService.findByStatus(status);
+        return ApiResponse.success(organizations.stream().map(OrganizationResponse::from).toList());
+    }
+
+    @PostMapping("/{id}/reject")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    public ApiResponse<OrganizationResponse> reject(
+            @PathVariable Long id,
+            @Valid @RequestBody RejectOrganizationRequest request,
+            @AuthenticationPrincipal User admin
+    ) {
+        return ApiResponse.success("Organization rejected",
+                OrganizationResponse.from(
+                        verificationService.reject(id, admin.getId(), request.reason())));
     }
 
     @PostMapping("/{id}/members")

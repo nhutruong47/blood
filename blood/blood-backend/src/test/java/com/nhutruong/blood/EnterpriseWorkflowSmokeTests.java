@@ -1,8 +1,6 @@
 package com.nhutruong.blood;
 
 import com.jayway.jsonpath.JsonPath;
-import com.nhutruong.blood.audit.infrastructure.AuditEventRepository;
-import com.nhutruong.blood.bloodrequest.infrastructure.BloodRequestRepository;
 import com.nhutruong.blood.identity.domain.Role;
 import com.nhutruong.blood.identity.domain.User;
 import com.nhutruong.blood.identity.domain.UserStatus;
@@ -12,20 +10,9 @@ import com.nhutruong.blood.inventory.domain.BloodUnit;
 import com.nhutruong.blood.inventory.domain.BloodUnitStatus;
 import com.nhutruong.blood.inventory.domain.LabTestResult;
 import com.nhutruong.blood.inventory.infrastructure.BloodUnitRepository;
-import com.nhutruong.blood.inventory.infrastructure.InventoryMovementRepository;
-import com.nhutruong.blood.inventory.infrastructure.LabTestRepository;
-import com.nhutruong.blood.matching.infrastructure.DonorMatchRecommendationRepository;
-import com.nhutruong.blood.notification.infrastructure.NotificationMessageRepository;
-import com.nhutruong.blood.organization.infrastructure.OrganizationMemberRepository;
-import com.nhutruong.blood.organization.infrastructure.OrganizationRepository;
 import com.nhutruong.blood.shared.domain.BloodGroup;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.mock.web.MockHttpSession;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
@@ -36,10 +23,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@ActiveProfiles("test")
-class EnterpriseWorkflowSmokeTests {
+class EnterpriseWorkflowSmokeTests extends AbstractIntegrationTest {
     @Autowired
     private MockMvc mockMvc;
 
@@ -49,43 +33,6 @@ class EnterpriseWorkflowSmokeTests {
     @Autowired
     private BloodUnitRepository bloodUnitRepository;
 
-    @Autowired
-    private BloodRequestRepository bloodRequestRepository;
-
-    @Autowired
-    private InventoryMovementRepository movementRepository;
-
-    @Autowired
-    private LabTestRepository labTestRepository;
-
-    @Autowired
-    private DonorMatchRecommendationRepository recommendationRepository;
-
-    @Autowired
-    private NotificationMessageRepository notificationRepository;
-
-    @Autowired
-    private OrganizationRepository organizationRepository;
-
-    @Autowired
-    private OrganizationMemberRepository organizationMemberRepository;
-
-    @Autowired
-    private AuditEventRepository auditEventRepository;
-
-    @BeforeEach
-    void setUp() {
-        notificationRepository.deleteAll();
-        recommendationRepository.deleteAll();
-        movementRepository.deleteAll();
-        labTestRepository.deleteAll();
-        bloodUnitRepository.deleteAll();
-        bloodRequestRepository.deleteAll();
-        organizationMemberRepository.deleteAll();
-        organizationRepository.deleteAll();
-        auditEventRepository.deleteAll();
-        userRepository.deleteAll();
-    }
 
     @Test
     void createsAndVerifiesOrganization() throws Exception {
@@ -229,6 +176,86 @@ class EnterpriseWorkflowSmokeTests {
                 .andExpect(jsonPath("$.data.status").value("MATCHING_DONOR"))
                 .andExpect(jsonPath("$.data.recommendedDonors").value(1))
                 .andExpect(jsonPath("$.data.notificationsQueued").value(1));
+    }
+
+    @Test
+    void rejectsOrganizationAndRemovesItFromPendingQueue() throws Exception {
+        User admin = saveUser("admin-reject@example.com", Role.ADMIN, BloodGroup.O_POSITIVE);
+        String token = tokenFor(admin);
+
+        String created = mockMvc.perform(post("/api/organizations")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType("application/json")
+                        .content("""
+                                {
+                                  "code": "reject-me",
+                                  "name": "Unlicensed Clinic",
+                                  "type": "HOSPITAL",
+                                  "licenseNumber": "MOH-999"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        Integer id = JsonPath.read(created, "$.data.id");
+
+        // The approval queue reads this filtered view, so the organization must appear before the
+        // decision and disappear after it.
+        mockMvc.perform(get("/api/organizations").param("status", "PENDING_VERIFICATION")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[?(@.id == %d)]".formatted(id)).exists());
+
+        mockMvc.perform(post("/api/organizations/{id}/reject", id)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType("application/json")
+                        .content("""
+                                {"reason": "License number could not be validated"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("REJECTED"));
+
+        mockMvc.perform(get("/api/organizations").param("status", "PENDING_VERIFICATION")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[?(@.id == %d)]".formatted(id)).doesNotExist());
+    }
+
+    @Test
+    void rejectRequiresAReason() throws Exception {
+        User admin = saveUser("admin-reason@example.com", Role.ADMIN, BloodGroup.O_POSITIVE);
+        String token = tokenFor(admin);
+
+        String created = mockMvc.perform(post("/api/organizations")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType("application/json")
+                        .content("""
+                                {"code": "needs-reason", "name": "Clinic", "type": "HOSPITAL"}
+                                """))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        Integer id = JsonPath.read(created, "$.data.id");
+
+        mockMvc.perform(post("/api/organizations/{id}/reject", id)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType("application/json")
+                        .content("""
+                                {"reason": ""}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectIsForbiddenForNonAdmin() throws Exception {
+        User donor = saveUser("donor-reject@example.com", Role.DONOR, BloodGroup.O_POSITIVE);
+        String token = tokenFor(donor);
+
+        mockMvc.perform(post("/api/organizations/{id}/reject", 1)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType("application/json")
+                        .content("""
+                                {"reason": "not my call"}
+                                """))
+                .andExpect(status().isForbidden());
     }
 
     private User saveUser(String email, Role role, BloodGroup bloodGroup) {

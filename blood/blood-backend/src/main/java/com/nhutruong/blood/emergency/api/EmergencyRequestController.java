@@ -3,12 +3,11 @@ package com.nhutruong.blood.emergency.api;
 import com.nhutruong.blood.emergency.application.EmergencyRequestService;
 import com.nhutruong.blood.emergency.application.dto.CreateEmergencyRequest;
 import com.nhutruong.blood.emergency.application.dto.EmergencyRequestResponse;
-import com.nhutruong.blood.identity.domain.Role;
 import com.nhutruong.blood.identity.domain.User;
 import com.nhutruong.blood.shared.api.ApiResponse;
-import com.nhutruong.blood.shared.security.SessionUser;
-import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -21,11 +20,11 @@ public class EmergencyRequestController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('HOSPITAL', 'MEDICALCENTER')")
     public ApiResponse<EmergencyRequestResponse> create(
             @Valid @RequestBody CreateEmergencyRequest request,
-            HttpSession session
+            @AuthenticationPrincipal User hospital
     ) {
-        User hospital = SessionUser.requireAnyRole(session, Role.HOSPITAL, Role.MEDICALCENTER);
         return ApiResponse.success("Emergency request accepted", emergencyRequestService.create(request, hospital));
     }
 }

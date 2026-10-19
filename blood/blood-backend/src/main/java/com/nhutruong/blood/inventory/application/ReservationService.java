@@ -33,6 +33,36 @@ public class ReservationService {
     private final AuditService auditService;
     private final BloodCompatibilityService bloodCompatibilityService;
 
+    /**
+     * Single source of truth for "which donor groups may be transfused into this recipient".
+     * Both availability checks and reservation must go through this method so that emergency
+     * routing can never disagree with the reservation it triggers.
+     */
+    public List<BloodGroup> compatibleDonorGroupsFor(BloodGroup recipientBloodGroup) {
+        if (recipientBloodGroup == null) {
+            return List.of();
+        }
+        return bloodCompatibilityService.getCompatibleDonorGroups(recipientBloodGroup);
+    }
+
+    /**
+     * Counts units eligible for a reservation. Uses the same compatibility expansion, component
+     * filter and expiry rule as {@link #reserve}, so a positive result always means the reservation
+     * can succeed.
+     */
+    @Transactional(readOnly = true)
+    public long countAvailable(BloodGroup recipientBloodGroup, BloodComponentType componentType) {
+        List<BloodGroup> compatibleGroups = compatibleDonorGroupsFor(recipientBloodGroup);
+        if (compatibleGroups.isEmpty()) {
+            return 0;
+        }
+        return bloodUnitRepository
+                .findAvailableByBloodGroupsWithLock(compatibleGroups)
+                .stream()
+                .filter(unit -> unit.getComponentType() == componentType)
+                .count();
+    }
+
     @Transactional
     public List<BloodUnit> reserve(
             Long bloodRequestId,
@@ -43,11 +73,10 @@ public class ReservationService {
         BloodRequest request = bloodRequestRepository.findById(bloodRequestId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.VALIDATION_ERROR, "Blood request not found"));
 
-        List<BloodGroup> compatibleGroups = bloodCompatibilityService.getCompatibleDonorGroups(bloodGroup);
+        List<BloodGroup> compatibleGroups = compatibleDonorGroupsFor(bloodGroup);
         List<BloodUnit> candidates = bloodUnitRepository.findAvailableByBloodGroupsWithLock(compatibleGroups)
                 .stream()
                 .filter(unit -> unit.getComponentType() == componentType)
-                .filter(unit -> unit.getExpiryDate() != null && unit.getExpiryDate().isAfter(LocalDate.now()))
                 .toList();
 
         if (candidates.size() < quantity) {

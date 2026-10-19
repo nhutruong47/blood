@@ -23,15 +23,117 @@ This note tracks code changes made to align the application with the architectur
 - Frontend profile page now reads real profile data from the backend.
 - Frontend eligibility check now matches the backend eligibility DTO.
 
+## Phase 1 - Foundation & Security Hardening
+
+Implements the must-fix items S-1 to S-10 from `docs/PRODUCTION_LAUNCH_ROADMAP.md` section 2.1.
+
+| Item | Status | Change |
+| --- | --- | --- |
+| S-1 | Done | `SecurityConfig` permit list covers `/api/login`, `/api/register`, `/api/refresh`, `/api/logout` is authenticated, `/api/forgot-password`; everything else is deny-by-default. Added explicit 401/403 JSON handlers. |
+| S-2 | Done | `SessionUser` and all `HttpSession` usage deleted; controllers use `@AuthenticationPrincipal` plus `@PreAuthorize`. |
+| S-3 | Done | Refresh-token rotation on every `/api/refresh`; a replayed (already-rotated) token revokes the whole family. `RefreshToken.revokedAt` records consumption instead of deleting the row. |
+| S-4 | Done | `/api/logout` revokes the refresh-token family and denies the presented access token via `TokenDenyList` until its natural expiry. |
+| S-5 | Done | Single compatibility policy: `ReservationService.compatibleDonorGroupsFor` / `countAvailable` are the only path used by both `canReserve` and `reserve`. |
+| S-6 | Not started | MFA for staff/admin is its own workstream. |
+| S-7 | Done | `SecurityPropertiesValidator` fails startup in production on a missing, short, or documented-example `app.jwt-secret`. `JwtTokenProvider` no longer materialises a random per-restart fallback. |
+| S-8 | Done | `GlobalExceptionHandler` only exposes the exception class name outside production. |
+| S-9 | Done | Forwarding headers are honoured only from `app.security.trusted-proxies` (`ClientIpResolver`), used by both rate limiting and audit. The duplicate naive `RateLimitFilter` was deleted. |
+| S-10 | Not started | Password reset / email verification delivery. |
+
+Supporting changes:
+
+- Access-token lifetime reduced from 24h to 15m, with a 30-day refresh token.
+- `AuditService` now persists `ipAddress` and `deviceId`, captured by `AuditContextFilter`.
+- `JwtAuthenticationFilter` rejects deny-listed tokens and no longer 500s for a deleted account.
+- `AbstractIntegrationTest` resets the schema via H2 `TRUNCATE` with referential integrity suspended, replacing per-class FK-ordered `deleteAll()` chains that broke whenever a new FK to `users` was added.
+- Frontend: `axios-instance` refreshes on 401 and replays the request (one shared in-flight refresh), `VITE_API_BASE_URL` replaces the hardcoded `localhost:8080`, `MainLayout` logout now calls the server instead of only clearing `localStorage`.
+
+## Frontend Correctness Fixes (browser-verified follow-up)
+
+Found by driving the running app in a real browser (build/lint alone did not surface these):
+
+| | Issue | Fix |
+|---|---|---|
+| F-1 | `AuthContext.login` read `response.data.data`, but `customInstance` already unwraps the Axios response — so it read one level too deep, got `undefined`, and the `if (data?.accessToken)` guard silently discarded it. **No token was ever stored after a successful login.** The same off-by-one broke `refreshToken` in the method directly below it. | Read `response.data` (the `ApiResponse` body). Confirmed against the live response shape `{success, message, data:{accessToken, refreshToken, user}}`. |
+| F-2 | `/dashboard` was registered without `RoleGuard` even though its sibling route group had one. Because F-1 left every login unauthenticated, the app fell back to `/dashboard` and *appeared* to work — masking F-1. | Wrapped the authenticated route group in `RoleGuard`. Logged-out `/dashboard` now redirects to `/login`. |
+| F-3 | `DonorDashboardPage` rendered a hardcoded `MOCK_USER`: a complete fabricated profile (name "Nguyen Van A", blood type, 5 donations, 15 lives saved, impact score 85, badges, appointments, next-eligible date) plus invented blood-inventory levels — shown to whoever opened the page, including logged-out visitors. It also implied fabricated emergency need ("urgent need for O+ blood"). | Profile now comes from the authenticated session; sections with no backing API show an honest empty state. Removed the false emergency claim. |
+| F-4 | Login redirect read `user` from context immediately after `await login()`, before React committed the state update, so `user?.role` was always `undefined` and every role fell through to the fallback `/dashboard` instead of its own portal. | `login()` resolves with the authenticated user; `LoginPage` redirects using that value. Verified: a DONOR now lands on `/donor/dashboard`. |
+| F-5 | Live inventory on the donor page was invented rather than fetched. | Replaced with an explicit "not available yet" state; wiring the real endpoint is follow-up work. |
+
+Dependency hygiene: `axios` (the app's HTTP client, 5 advisories including a DoS) and `react-router-dom` were upgraded within their existing semver ranges; `npm audit fix` cleared the transitive `moment` and `fast-uri` advisories. Whole tree now reports **0 vulnerabilities**.
+
+## Schema Ownership (deploy blocker resolved)
+
+The empty `V1__Baseline.sql` made a fresh deploy impossible: Flyway applied nothing, then
+`ddl-auto=validate` aborted startup on the first missing table (`audit_event`). Local runs hid it
+because the `local` profile uses `create-drop` with Flyway disabled.
+
+`V1__Baseline.sql` now contains the real schema — 22 tables, 30 foreign keys, 8 indexes, generated
+from the entity model via `jakarta.persistence.schema-generation` with the SQL Server dialect (not
+hand-written, so it cannot drift from the mappings). To change the schema, add a new migration;
+never edit an applied one.
+
+Regenerating after an entity change:
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.arguments="\
+  --spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.SQLServerDialect \
+  --spring.jpa.hibernate.ddl-auto=none --spring.flyway.enabled=false \
+  --spring.jpa.properties.jakarta.persistence.schema-generation.scripts.action=create \
+  --spring.jpa.properties.jakarta.persistence.schema-generation.scripts.create-target=/tmp/schema.sql \
+  --spring.jpa.properties.jakarta.persistence.schema-generation.create-source=metadata"
+```
+
+**Known gap:** Hibernate emits `varchar` for `String` columns. On SQL Server that is single-byte, so
+Vietnamese diacritics in user-entered text (names, addresses, notes) are at risk of loss. The
+baseline deliberately matches the entity mappings as generated — hand-converting it to `nvarchar`
+would desynchronise it from the mappings and could fail `ddl-auto=validate` — so this needs a
+deliberate mapping change (e.g. `@JdbcTypeCode`/`columnDefinition` on the affected fields) plus an
+integration test against a real SQL Server instance.
+
+## Secrets and Profiles
+
+Previously `application.properties` shipped `JWT_SECRET` as a documented example value and
+`DB_PASSWORD=StrongPassword123!`, and the failure check only fired when a `prod` profile was active
+— which no deployment set, so the documented secret ran live after a warning. Debug-level
+`com.nhutruong.blood` and `org.springframework.security` logging was also on by default.
+
+Now:
+
+- No credential defaults are shipped. `app.jwt-secret` and `DB_PASSWORD` default to empty, so a
+  deployment that forgets them fails instead of silently using a public value.
+- A blank secret is fatal in **every** profile, not just production. A blank secret is not merely
+  weak, it is unusable — no JWT could be validated — so gating it on a profile only delayed the
+  failure.
+- The committed local secret is rejected in production alongside the documented examples.
+- New `application-prod.properties`: no datasource fallback (`${DB_URL}` unresolved fails fast),
+  `ddl-auto=validate`, Flyway on, rate limiting forced on, no localhost CORS origins, health details
+  only when authorised, INFO logging.
+- `docker-compose.yml` reads `MSSQL_SA_PASSWORD`, `DB_PASSWORD` and `JWT_SECRET` from the
+  environment using `${VAR:?message}`, so `docker compose up` refuses to start rather than
+  provisioning a database with a well-known SA password. See `.env.example`.
+
 ## Verified
 
-- Backend: `./mvnw.cmd test`
-- Frontend: `npm run build`
-- Runtime API smoke:
-  - `POST /api/register`
-  - `POST /api/login`
-  - `GET /api/profile`
-  - `PUT /api/profile`
+- Backend: `./mvnw verify` -> 32 tests, 0 failures.
+- Flyway baseline is functionally proven: against an empty database, with `flyway.locations` pointed
+  at an H2-compatible rendering of the baseline and `ddl-auto=none`, Flyway migrated to version 1
+  and the application started (`Started BloodApplication`), served `/actuator/health` = UP, and
+  persisted a registration (`POST /api/register` -> 200, user id 1). The baseline creates 22 tables
+  and 30 foreign keys (verified statement by statement against the real engine).
+- **Caveat on `ddl-auto=validate` under H2:** the H2 test harness cannot validate this schema —
+  Hibernate reports `Schema-validation: missing table [audit_event]` even when the table demonstrably
+  exists (confirmed through `INFORMATION_SCHEMA`, a direct `SELECT COUNT(*)`, and
+  `DatabaseMetaData.getTables`). It reproduces with a schema Hibernate itself generated
+  (`ddl-auto=create` then `validate` against the same file database), so it is a harness limitation,
+  not a defect in the migration. Consequently the integration tests keep `create-drop` and Flyway
+  disabled. Validating the migration against real SQL Server is still outstanding and needs an
+  SQL Server instance.
+- Fail-closed secret handling: 10 unit tests, including blank/whitespace secrets in a non-prod
+  profile and the committed local secret under `prod`.
+- Frontend: `npm run build` clean, `npm run lint` exit 0 (6 pre-existing warnings, 0 errors).
+- Runtime smoke against a live server (profile `local`, H2): register, login, `/api/me`, refresh rotation, replay rejection, family revocation, forged-signature rejection, 401 vs 403 contract, auth rate limiting returning 429.
+- Browser-driven end-to-end (preview build + live backend): logged-out `/dashboard` redirects to `/login` with no mock data; a real UI login stores both tokens and lands on `/donor/dashboard`; a tampered access token triggers a transparent 401 -> refresh -> retry with no logout; logout clears the session and returns to `/login`.
 
 ## Remaining High-Value Work
 

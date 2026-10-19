@@ -2,8 +2,6 @@ package com.nhutruong.blood.inventory.application;
 
 import com.nhutruong.blood.audit.application.AuditService;
 import com.nhutruong.blood.audit.domain.AuditAction;
-import com.nhutruong.blood.bloodrequest.domain.BloodRequest;
-import com.nhutruong.blood.bloodrequest.infrastructure.BloodRequestRepository;
 import com.nhutruong.blood.identity.domain.User;
 import com.nhutruong.blood.identity.infrastructure.UserRepository;
 import com.nhutruong.blood.inventory.application.dto.CreateBloodUnitRequest;
@@ -14,14 +12,12 @@ import com.nhutruong.blood.inventory.domain.*;
 import com.nhutruong.blood.inventory.infrastructure.BloodUnitRepository;
 import com.nhutruong.blood.inventory.infrastructure.InventoryMovementRepository;
 import com.nhutruong.blood.inventory.infrastructure.LabTestRepository;
-import com.nhutruong.blood.donation.application.BloodCompatibilityService;
 import com.nhutruong.blood.shared.domain.BloodGroup;
 import com.nhutruong.blood.shared.exception.BusinessException;
 import com.nhutruong.blood.shared.exception.ErrorCode;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,9 +27,7 @@ public class InventoryService {
     private final LabTestRepository labTestRepository;
     private final InventoryMovementRepository movementRepository;
     private final UserRepository userRepository;
-    private final BloodRequestRepository bloodRequestRepository;
     private final AuditService auditService;
-    private final BloodCompatibilityService bloodCompatibilityService;
     private final ReservationService reservationService;
 
     public InventoryService(
@@ -41,18 +35,14 @@ public class InventoryService {
             LabTestRepository labTestRepository,
             InventoryMovementRepository movementRepository,
             UserRepository userRepository,
-            BloodRequestRepository bloodRequestRepository,
             AuditService auditService,
-            BloodCompatibilityService bloodCompatibilityService,
             ReservationService reservationService
     ) {
         this.bloodUnitRepository = bloodUnitRepository;
         this.labTestRepository = labTestRepository;
         this.movementRepository = movementRepository;
         this.userRepository = userRepository;
-        this.bloodRequestRepository = bloodRequestRepository;
         this.auditService = auditService;
-        this.bloodCompatibilityService = bloodCompatibilityService;
         this.reservationService = reservationService;
     }
 
@@ -128,17 +118,8 @@ public class InventoryService {
 
     @Transactional(readOnly = true)
     public boolean canReserve(ReserveBloodUnitsRequest request) {
-        long available = bloodCompatibilityService.getCompatibleDonorGroups(request.bloodGroup()).stream()
-                .mapToLong(group -> bloodUnitRepository
-                        .findByBloodGroupAndComponentTypeAndStatusAndExpiryDateGreaterThanEqualOrderByExpiryDateAsc(
-                                group,
-                                request.componentType(),
-                                BloodUnitStatus.AVAILABLE,
-                                LocalDate.now()
-                        )
-                        .size())
-                .sum();
-        return available >= request.quantity();
+        return reservationService.countAvailable(request.bloodGroup(), request.componentType())
+                >= request.quantity();
     }
 
     @Transactional
@@ -205,9 +186,5 @@ public class InventoryService {
         movement.setToStatus(toStatus);
         movement.setReason(reason);
         movementRepository.save(movement);
-    }
-
-    private List<BloodGroup> getCompatibleBloodGroups(BloodGroup requested) {
-        return bloodCompatibilityService.getCompatibleDonorGroups(requested);
     }
 }

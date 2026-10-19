@@ -1,9 +1,22 @@
+import { useEffect, useState } from 'react';
 import { Users, Building, Droplet, AlertTriangle } from 'lucide-react';
 import { useMe } from '@/shared/api/generated/auth-controller/auth-controller';
+import { AXIOS_INSTANCE } from '@/shared/api/axios-instance';
+import { Link } from 'react-router-dom';
 
 export function AdminDashboard() {
   const { data } = useMe();
   const user = (data?.data as any)?.data;
+
+  // Counts start as null so the UI shows "not loaded" rather than a fabricated "--" that looks like
+  // real data once populated. Only the pending-organization count has a cheap existing endpoint.
+  const [pendingOrganizations, setPendingOrganizations] = useState<number | null>(null);
+
+  useEffect(() => {
+    AXIOS_INSTANCE.get('/api/organizations', { params: { status: 'PENDING_VERIFICATION' } })
+      .then((response) => setPendingOrganizations((response.data?.data ?? []).length))
+      .catch(() => setPendingOrganizations(null));
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -35,15 +48,29 @@ export function AdminDashboard() {
         />
         <StatCard
           icon={<AlertTriangle className="w-6 h-6" />}
-          label="Pending Requests"
-          value="--"
+          label="Pending Organizations"
+          value={pendingOrganizations === null ? '--' : String(pendingOrganizations)}
           color="bg-orange-500"
         />
       </div>
 
       <div className="bg-white rounded-xl border border-slate-200 p-6">
-        <h2 className="text-lg font-semibold mb-4">Organization Approval Queue</h2>
-        <p className="text-slate-500">No pending organizations to review.</p>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-semibold">Organization Approval Queue</h2>
+          <Link
+            to="/admin/organizations"
+            className="text-sm font-medium text-red-600 hover:text-red-700"
+          >
+            Review queue
+          </Link>
+        </div>
+        <p className="text-slate-500">
+          {pendingOrganizations === null
+            ? 'Could not load the approval queue.'
+            : pendingOrganizations === 0
+            ? 'No pending organizations to review.'
+            : `${pendingOrganizations} organization(s) awaiting verification.`}
+        </p>
       </div>
     </div>
   );

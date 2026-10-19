@@ -300,7 +300,22 @@ export const router = createBrowserRouter([
 
   // Authenticated Routes (Dashboard Layout)
   {
-    element: <MainLayout />,
+    element: (
+      <RoleGuard
+        allowedRoles={[
+          "DONOR",
+          "HOSPITAL",
+          "MEDICALCENTER",
+          "STAFF",
+          "LAB_STAFF",
+          "MEDICAL_STAFF",
+          "ADMIN",
+          "SUPER_ADMIN",
+        ]}
+      >
+        <MainLayout />
+      </RoleGuard>
+    ),
     children: [
       {
         path: "dashboard",

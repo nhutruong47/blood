@@ -79,4 +79,9 @@ public class OrganizationService {
     public List<Organization> all() {
         return organizationRepository.findAll();
     }
+
+    @Transactional(readOnly = true)
+    public List<Organization> findByStatus(OrganizationStatus status) {
+        return organizationRepository.findByStatus(status);
+    }
 }

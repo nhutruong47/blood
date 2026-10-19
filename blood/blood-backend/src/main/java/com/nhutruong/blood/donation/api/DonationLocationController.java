@@ -4,15 +4,14 @@ import com.nhutruong.blood.donation.application.DonationLocationService;
 import com.nhutruong.blood.donation.application.dto.*;
 import com.nhutruong.blood.donation.domain.DonationLocation;
 import com.nhutruong.blood.donation.domain.DonationSchedule;
-import com.nhutruong.blood.identity.domain.Role;
 import com.nhutruong.blood.identity.domain.User;
 import com.nhutruong.blood.shared.api.ApiResponse;
-import com.nhutruong.blood.shared.security.SessionUser;
-import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Positive;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -28,16 +27,17 @@ public class DonationLocationController {
     }
 
     @PostMapping("/api/medicalcenter/locations")
+    @PreAuthorize("hasRole('MEDICALCENTER')")
     public ApiResponse<DonationLocationResponse> createLocation(
             @Valid @RequestBody CreateDonationLocationRequest request,
-            HttpSession session
+            @AuthenticationPrincipal User medicalCenter
     ) {
-        User medicalCenter = SessionUser.requireRole(session, Role.MEDICALCENTER);
         DonationLocation location = locationService.createLocation(request, medicalCenter);
         return ApiResponse.success("Donation location created", DonationLocationResponse.from(location));
     }
 
     @PostMapping("/api/medicalcenter/locations/{id}/schedules")
+    @PreAuthorize("hasAnyRole('MEDICALCENTER', 'STAFF', 'ADMIN')")
     public ApiResponse<DonationScheduleResponse> addSchedule(
             @PathVariable Long id,
             @Valid @RequestBody AddDonationScheduleRequest request

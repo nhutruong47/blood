@@ -14,4 +14,6 @@ public interface OrganizationRepository extends JpaRepository<Organization, Long
     boolean existsByCode(String code);
 
     List<Organization> findByTypeAndStatus(OrganizationType type, OrganizationStatus status);
+
+    List<Organization> findByStatus(OrganizationStatus status);
 }

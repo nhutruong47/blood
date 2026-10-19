@@ -1,0 +1,14 @@
+# Build output (Maven) — the repo previously tracked blood/target/, including 120 .class files
+blood/target/
+target/
+
+# Editor / IDE state
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+
+# OS noise
+.DS_Store
+Thumbs.db

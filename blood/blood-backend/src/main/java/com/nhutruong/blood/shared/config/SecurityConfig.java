@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -25,6 +26,29 @@ import java.util.List;
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
+
+    /**
+     * Endpoints that must be reachable before a caller holds any token. Everything else is
+     * authenticated and additionally guarded per method by {@code @PreAuthorize}.
+     */
+    private static final String[] PUBLIC_ENDPOINTS = {
+            "/api/register",
+            "/api/login",
+            "/api/refresh",
+            "/api/forgot-password",
+            "/api/auth/**",
+            "/api/v1/auth/**",
+            "/api/public/**",
+            "/api/donate/eligibility-check",
+            "/actuator/health",
+            "/actuator/health/**",
+            "/actuator/info",
+            "/v3/api-docs/**",
+            "/swagger-ui/**",
+            "/swagger-ui.html",
+            "/robots.txt",
+            "/sitemap.xml"
+    };
 
     @Value("${app.cors.allowed-origins:http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000}")
     private String allowedOrigins;
@@ -68,24 +92,30 @@ public class SecurityConfig {
         http.csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests((authorize) -> authorize
-                        .requestMatchers(
-                                "/api/register",
-                                "/api/login",
-                                "/api/refresh",
-                                "/api/logout",
-                                "/api/forgot-password",
-                                "/api/v1/auth/**",
-                                "/api/auth/**"
-                        ).permitAll()
-                        .requestMatchers("/api/public/**", "/api/donate/eligibility-check").permitAll()
-                        .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
-                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        .requestMatchers("/robots.txt", "/sitemap.xml").permitAll()
+                        // CORS preflight carries no credentials and must never be rejected.
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
+                        // Deny by default: only explicitly listed endpoints are open.
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(exception -> exception
-                        .authenticationEntryPoint((request, response, authException) ->
-                                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized"))
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            // Unauthenticated callers get 401 JSON rather than a redirect to a login page.
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setContentType("application/json");
+                            response.getWriter().write(
+                                    "{\"success\":false,\"message\":\"Authentication is required\","
+                                            + "\"data\":{\"code\":\"UNAUTHENTICATED\"}}"
+                            );
+                        })
+                        .accessDeniedHandler((request, response, accessDeniedException) -> {
+                            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                            response.setContentType("application/json");
+                            response.getWriter().write(
+                                    "{\"success\":false,\"message\":\"Permission denied\","
+                                            + "\"data\":{\"code\":\"FORBIDDEN\"}}"
+                            );
+                        })
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
 
