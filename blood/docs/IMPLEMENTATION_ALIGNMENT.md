@@ -135,10 +135,37 @@ Now:
 - Runtime smoke against a live server (profile `local`, H2): register, login, `/api/me`, refresh rotation, replay rejection, family revocation, forged-signature rejection, 401 vs 403 contract, auth rate limiting returning 429.
 - Browser-driven end-to-end (preview build + live backend): logged-out `/dashboard` redirects to `/login` with no mock data; a real UI login stores both tokens and lands on `/donor/dashboard`; a tampered access token triggers a transparent 401 -> refresh -> retry with no logout; logout clears the session and returns to `/login`.
 
+## RBAC Data Model (`roles`, `permissions`, `user_roles`, `role_permissions`)
+
+Authorization expanded from the single `identity.domain.Role` enum to a persisted model, additively.
+`V2__Rbac.sql` creates `roles`, `permissions`, `role_permissions` and `user_roles` (SQL Server DDL,
+4 foreign keys, indexes, idempotent guards), seeds the 11 enum-derived roles and 21 permissions, and
+grants each role its default permission set.
+
+The enum remains the source of authorization truth. `users.role` is untouched,
+`User.getAuthorities()` still yields `ROLE_<enum>`, and every existing `@PreAuthorize("hasRole('X')")`
+check is unchanged. `user_roles` only adds roles on top of the enum; `role_permissions` only adds
+capability to a role. Effective permissions are the union of the enum grant and any persisted grant.
+
+- `identity.domain.RbacCatalog` is the Java-side seed authority (permission definitions, per-role
+  grants); `RbacSeeder` upserts it at startup, which is what gives the Flyway-disabled test harness
+  the same rows the migration writes. `RbacCatalogTests` fails if a `Role` constant lacks a grant.
+- `identity.application.EffectivePermissionService` resolves effective roles/permissions/authorities.
+- `GET /api/rbac/me` returns the caller's own roles, permissions and Spring authorities. It is
+  authenticated-only (exposes nothing beyond the caller) and adds no `@PreAuthorize` rule.
+- `RbacMigrationSqlTests` reads `V2__Rbac.sql` from the classpath and asserts its seeds match
+  `RbacCatalog`, since H2 cannot execute the SQL Server DDL.
+
+Verified: the migration's 57 statements were executed against H2 in `MSSQLServer` mode (guard
+predicates translated to the H2 catalog) — 21 permissions, 11 roles, 96 `role_permissions` rows, 4
+foreign keys — and applying it a second time executed only the 11 unguarded grant statements while
+leaving every row count unchanged, so it is re-entrant. Column definitions and constraint/index
+names were checked against Hibernate's own SQL Server dialect output for the new entities. Executing
+the original T-SQL against a real SQL Server instance is still outstanding (no server available here).
+
 ## Remaining High-Value Work
 
 - Convert schema management from `ddl-auto` to Flyway migrations for the live SQL Server schema.
-- Expand RBAC from enum-only roles to `roles`, `permissions`, `user_roles`, and `role_permissions`.
 - Add appointment, examination, collection, certificate, reward, report, and analytics modules from the business workflow document.
 - Add profile-aware donor matching rules using `emergencyAlertOptIn`, distance, last donation date, and eligibility state.
 - Add frontend settings form support for editing the new profile fields.
