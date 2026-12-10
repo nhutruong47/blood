@@ -64,7 +64,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={error ? 'true' : undefined}
             aria-describedby={describedBy.length ? describedBy.join(' ') : undefined}
             className={cn(
-              'w-full rounded-lg border bg-white text-slate-900 placeholder:text-slate-400 transition-all duration-150',
+              'w-full rounded-lg border bg-white text-slate-900 placeholder:text-slate-400 transition-colors duration-150',
               'focus:outline-none focus:ring-2 focus:ring-offset-0',
               'disabled:bg-slate-100 disabled:cursor-not-allowed disabled:text-slate-500',
               sizeClasses[size],

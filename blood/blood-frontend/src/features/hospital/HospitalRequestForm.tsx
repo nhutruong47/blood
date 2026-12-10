@@ -67,7 +67,7 @@ export function HospitalRequestForm() {
           quantityUnits: form.quantityUnits,
         },
       });
-      toast.success('Blood request submitted successfully!');
+      toast.success('Blood request submitted successfully');
       navigate('/hospital/dashboard');
     } catch (err: any) {
       toast.error(

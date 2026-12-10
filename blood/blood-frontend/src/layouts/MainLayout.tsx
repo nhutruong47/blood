@@ -143,37 +143,47 @@ export function MainLayout({ children, role }: MainLayoutProps) {
         )}
 
         <nav id="primary-navigation" aria-label="Primary navigation" className="flex-1 min-h-0 p-4 space-y-1 overflow-y-auto">
-          {navItems.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              onClick={() => setSidebarOpen(false)}
-              className={`flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-colors ${
-                isActive(item.to)
-                  ? "bg-red-50 text-red-700 border-l-4 border-red-600"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-              }`}
-            >
-              <item.icon className={`w-5 h-5 mr-3 ${isActive(item.to) ? "text-red-600" : "text-slate-400"}`} />
-              {item.label}
-            </Link>
-          ))}
+          {navItems.map((item) => {
+            const active = isActive(item.to);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                aria-current={active ? "page" : undefined}
+                onClick={() => setSidebarOpen(false)}
+                className={`flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                  active
+                    ? "bg-red-50 text-red-700 ring-1 ring-inset ring-red-200/80"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                }`}
+              >
+                <item.icon className={`w-4 h-4 shrink-0 ${active ? "text-red-600" : "text-slate-400"}`} aria-hidden="true" />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
         </nav>
 
         <div className="p-4 border-t border-slate-200 space-y-1">
           <Link
             to="/settings"
-            className="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors"
+            aria-current={isActive("/settings") ? "page" : undefined}
+            className={`flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+              isActive("/settings")
+                ? "bg-red-50 text-red-700 ring-1 ring-inset ring-red-200/80"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+            }`}
           >
-            <Settings className="w-5 h-5 mr-3 text-slate-400" />
-            Settings
+            <Settings className={`w-4 h-4 shrink-0 ${isActive("/settings") ? "text-red-600" : "text-slate-400"}`} aria-hidden="true" />
+            <span>Settings</span>
           </Link>
           <button
+            type="button"
             onClick={handleLogout}
-            className="flex items-center w-full px-3 py-2.5 text-sm font-medium rounded-lg text-red-600 hover:bg-red-50 transition-colors"
+            className="flex items-center gap-3 w-full px-3 py-2 text-sm font-medium rounded-lg text-red-600 hover:bg-red-50 transition-colors"
           >
-            <LogOut className="w-5 h-5 mr-3" />
-            Logout
+            <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Logout</span>
           </button>
         </div>
       </aside>

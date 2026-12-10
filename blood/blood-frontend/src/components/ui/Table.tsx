@@ -49,7 +49,7 @@ export const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      'transition-colors',
+      'border-b border-slate-100 last:border-b-0 transition-colors',
       striped && 'even:bg-slate-50/60',
       hoverable && 'hover:bg-slate-50',
       className,
@@ -66,7 +66,7 @@ export const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      'px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500',
+      'px-4 py-3 text-left text-xs font-semibold text-slate-500',
       className,
     )}
     {...rest}
@@ -81,7 +81,7 @@ export const TableCell = React.forwardRef<
   <td
     ref={ref}
     className={cn(
-      'px-4 py-3.5 text-sm text-slate-700 border-b border-slate-100 last:border-b-0',
+      'px-4 py-3.5 text-sm text-slate-700',
       className,
     )}
     {...rest}

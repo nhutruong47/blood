@@ -116,7 +116,7 @@ export function EmergencyRequestPage() {
             <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <CheckCircle className="w-8 h-8 text-green-600" />
             </div>
-            <h2 className="text-2xl font-bold text-slate-900 mb-2">Request Submitted!</h2>
+            <h2 className="text-2xl font-semibold text-slate-900 mb-2">Request Submitted</h2>
             <p className="text-slate-600 mb-6">
               Your emergency blood request has been received. Our team will contact you within 15 minutes
               to confirm the request.
@@ -165,45 +165,45 @@ export function EmergencyRequestPage() {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Header */}
-      <div className="bg-gradient-to-r from-red-600 to-red-700 text-white">
+      <div className="bg-white border-b border-slate-200">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 bg-white/20 rounded-full flex items-center justify-center">
-              <AlertCircle className="w-7 h-7" />
+            <div className="w-12 h-12 bg-red-50 border border-red-100 rounded-xl flex items-center justify-center">
+              <AlertCircle className="w-6 h-6 text-red-600" aria-hidden="true" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold">Emergency Blood Request</h1>
-              <p className="text-red-100">Submit urgent blood needs for your patients</p>
+              <h1 className="text-2xl font-semibold text-slate-900">Emergency Blood Request</h1>
+              <p className="text-sm text-slate-600">Submit urgent blood needs for your patients</p>
             </div>
           </div>
         </div>
       </div>
 
       {/* Request Type Toggle */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 -mt-4">
-        <div className="bg-white rounded-xl shadow-lg p-2 flex">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-1.5 flex gap-1.5">
           <button
             type="button"
             onClick={() => setRequestType("hospital")}
-            className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg font-medium transition-all ${
+            className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors ${
               requestType === "hospital"
                 ? "bg-red-600 text-white"
                 : "text-slate-600 hover:bg-slate-50"
             }`}
           >
-            <Building className="w-5 h-5" />
+            <Building className="w-4 h-4" aria-hidden="true" />
             Hospital / Medical Center
           </button>
           <button
             type="button"
             onClick={() => setRequestType("public")}
-            className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg font-medium transition-all ${
+            className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors ${
               requestType === "public"
                 ? "bg-red-600 text-white"
                 : "text-slate-600 hover:bg-slate-50"
             }`}
           >
-            <User className="w-5 h-5" />
+            <User className="w-4 h-4" aria-hidden="true" />
             Public / Individual Guidance
           </button>
         </div>
@@ -417,7 +417,7 @@ export function EmergencyRequestPage() {
               {URGENCY_LEVELS.map((level) => (
                 <label
                   key={level.value}
-                  className={`relative cursor-pointer rounded-xl border-2 p-4 text-center transition-all ${
+                  className={`relative cursor-pointer rounded-xl border p-4 text-center transition-colors ${
                     formData.urgency === level.value
                       ? `${level.color} border-current`
                       : "border-slate-200 hover:border-slate-300"
@@ -497,7 +497,7 @@ export function EmergencyRequestPage() {
             <div>
               <p className="font-semibold text-red-900">Need immediate assistance?</p>
               <p className="text-sm text-red-800 mt-1">
-                For life-threatening emergencies, call our 24/7 hotline: <strong>1900-XXXX</strong>
+                For life-threatening emergencies, call national emergency medical services (<strong>115</strong>) or contact the nearest hospital blood bank directly.
               </p>
             </div>
           </div>

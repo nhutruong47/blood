@@ -229,11 +229,11 @@ export function InventoryPage() {
                     aria-valuemax={100}
                   >
                     <div
-                      className={`${status.bar} h-2 rounded-full transition-all duration-500`}
+                      className={`${status.bar} h-2 rounded-full transition-[width] duration-300`}
                       style={{ width: `${pct}%` }}
                     />
                   </div>
-                  <p className="text-[10px] text-slate-400 mt-1">Target: {target} units</p>
+                  <p className="text-xs text-slate-500 mt-1 tabular-nums">Target: {target} units</p>
                 </div>
 
                 {/* Component breakdown */}

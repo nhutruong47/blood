@@ -33,7 +33,7 @@ const levelConfig: Record<UrgencyLevel, { classes: string; dot: string; label: s
 };
 
 const sizeClasses = {
-  sm: 'px-2 py-0.5 text-[10px] gap-1',
+  sm: 'px-2 py-0.5 text-xs gap-1',
   md: 'px-2.5 py-1 text-xs gap-1.5',
 };
 

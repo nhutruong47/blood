@@ -159,10 +159,10 @@ export function DonationCentersPage() {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Header */}
-      <div className="bg-gradient-to-r from-red-600 to-red-700 text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-          <h1 className="text-3xl md:text-4xl font-bold">Find Donation Centers</h1>
-          <p className="mt-2 text-red-100 max-w-2xl">
+      <div className="bg-white border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <h1 className="text-2xl md:text-3xl font-semibold text-slate-900 tracking-tight">Find Donation Centers</h1>
+          <p className="mt-2 text-slate-600 max-w-2xl">
             Discover certified blood donation centers near you and book your appointment.
           </p>
         </div>
@@ -183,7 +183,7 @@ export function DonationCentersPage() {
                 placeholder="Search by name or city..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-12 pr-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all"
+                className="w-full pl-12 pr-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-colors"
               />
             </div>
 
@@ -347,11 +347,11 @@ function CenterCard({ center }: { center: Center }) {
   const mapsUrl = getDirectionsUrl(center);
   return (
     <article className="bg-white rounded-xl border border-slate-200 overflow-hidden hover:shadow-md transition-shadow">
-      <div className="relative h-32 bg-gradient-to-br from-red-500 to-red-700 flex items-center justify-center">
-        <MapPin className="w-12 h-12 text-white opacity-60" aria-hidden="true" />
+      <div className="relative h-28 bg-slate-100 border-b border-slate-200 flex items-center justify-center">
+        <MapPin className="w-9 h-9 text-red-600" aria-hidden="true" />
         {center.distance !== undefined && (
           <div className="absolute top-3 left-3">
-            <span className="px-2.5 py-1 bg-white/90 backdrop-blur-sm rounded-full text-xs font-medium text-slate-700 inline-flex items-center gap-1">
+            <span className="px-2.5 py-1 bg-white border border-slate-200 rounded-full text-xs font-medium text-slate-700 inline-flex items-center gap-1 tabular-nums">
               <Navigation className="w-3 h-3" aria-hidden="true" />
               {center.distance.toFixed(1)} km
             </span>
@@ -359,7 +359,7 @@ function CenterCard({ center }: { center: Center }) {
         )}
         {center.available && (
           <div className="absolute top-3 right-3">
-            <span className="px-2 py-1 bg-green-500 text-white rounded-full text-xs font-medium">
+            <span className="px-2.5 py-1 bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200 rounded-full text-xs font-medium">
               Open
             </span>
           </div>
@@ -418,8 +418,8 @@ function CompactCenterCard({ center }: { center: Center }) {
   return (
     <div className="bg-white rounded-xl border border-slate-200 p-4 hover:shadow-sm transition-shadow">
       <div className="flex gap-3">
-        <div className="w-12 h-12 bg-gradient-to-br from-red-500 to-red-700 rounded-lg flex items-center justify-center flex-shrink-0">
-          <MapPin className="w-5 h-5 text-white" aria-hidden="true" />
+        <div className="w-12 h-12 bg-red-50 border border-red-100 rounded-lg flex items-center justify-center flex-shrink-0">
+          <MapPin className="w-5 h-5 text-red-600" aria-hidden="true" />
         </div>
         <div className="flex-1 min-w-0">
           <h3 className="font-semibold text-slate-900 truncate">{center.name}</h3>

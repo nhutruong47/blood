@@ -71,7 +71,7 @@ const TESTIMONIALS = [
   {
     name: "Tran Thi B",
     role: "First-time donor",
-    quote: "I was nervous at first, but the team walked me through everything. It was over before I knew it!",
+    quote: "I was nervous at first, but the team walked me through everything. It was over before I knew it.",
     rating: 5,
   },
   {
@@ -95,33 +95,27 @@ export function CampaignPage() {
   return (
     <div className="min-h-screen bg-white">
       {/* Hero */}
-      <section className="relative bg-gradient-to-br from-red-600 via-red-700 to-red-800 text-white overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,rgba(255,255,255,0.1),transparent)]" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 relative">
+      <section className="bg-slate-50 border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-20">
           <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/20 rounded-full text-sm font-medium mb-6">
-              <Heart className="w-4 h-4" aria-hidden="true" />
-              National Blood Donation Campaign 2026
-            </div>
-            <h1 className="text-4xl md:text-6xl font-bold leading-tight mb-6">
-              Be a Hero.<br />
-              <span className="text-yellow-300">Donate Today.</span>
+            <h1 className="text-4xl md:text-5xl font-semibold text-slate-900 leading-tight tracking-tight mb-5">
+              National blood donation campaigns
             </h1>
-            <p className="text-xl text-red-100 mb-8 max-w-2xl">
-              Join the largest blood donation campaign of the year. Every drop counts. Together we can ensure no patient goes without the blood they need.
+            <p className="text-lg text-slate-600 mb-8 max-w-2xl">
+              Join scheduled blood drives across Vietnam to keep regional hospital reserves steady throughout the year.
             </p>
-            <div className="flex flex-wrap gap-4">
+            <div className="flex flex-wrap gap-3">
               <Link
                 to="/centers"
-                className="inline-flex items-center gap-2 px-8 py-4 bg-white text-red-700 rounded-xl font-bold text-lg hover:bg-yellow-50 transition-all shadow-lg"
+                className="inline-flex items-center gap-2 px-6 py-3 bg-red-600 text-white rounded-lg font-medium text-base hover:bg-red-700 transition-colors"
               >
-                <Heart className="w-5 h-5" aria-hidden="true" />
+                <Heart className="w-4 h-4" aria-hidden="true" />
                 Donate Now
-                <ArrowRight className="w-5 h-5" aria-hidden="true" />
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
               <Link
                 to="/eligibility"
-                className="inline-flex items-center gap-2 px-8 py-4 bg-red-500/30 backdrop-blur-sm text-white rounded-xl font-bold text-lg hover:bg-red-500/40 transition-all border-2 border-white/30"
+                className="inline-flex items-center gap-2 px-6 py-3 bg-white text-slate-800 rounded-lg font-medium text-base hover:bg-slate-50 transition-colors border border-slate-300"
               >
                 Check Eligibility
               </Link>
@@ -171,7 +165,7 @@ export function CampaignPage() {
       </section>
 
       {/* Stats */}
-      <section className="py-16 md:py-20 bg-gradient-to-br from-slate-900 to-slate-800 text-white">
+      <section className="py-16 md:py-20 bg-slate-900 text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold">Our Impact</h2>
@@ -238,28 +232,28 @@ export function CampaignPage() {
       </section>
 
       {/* CTA */}
-      <section className="py-16 md:py-20 bg-gradient-to-r from-red-600 to-red-700 text-white">
+      <section className="py-16 md:py-20 bg-red-700 text-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <Award className="w-12 h-12 mx-auto mb-4 opacity-80" aria-hidden="true" />
-          <h2 className="text-3xl md:text-4xl font-bold mb-3">Ready to Become a Hero?</h2>
-          <p className="text-xl text-red-100 mb-8">
-            Register today and start saving lives in as little as 30 minutes per donation.
+          <Award className="w-10 h-10 mx-auto mb-4 opacity-90" aria-hidden="true" />
+          <h2 className="text-3xl font-semibold text-white mb-3">Ready to donate?</h2>
+          <p className="text-lg text-red-100 mb-8">
+            Register today and schedule a donation in as little as 30 minutes per visit.
           </p>
-          <div className="flex flex-wrap justify-center gap-4">
+          <div className="flex flex-wrap justify-center gap-3">
             <Link
               to="/login"
-              className="inline-flex items-center gap-2 px-8 py-4 bg-white text-red-700 rounded-xl font-bold hover:bg-yellow-50 transition-colors"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-white text-red-700 rounded-lg font-medium hover:bg-slate-50 transition-colors"
             >
-              <Users className="w-5 h-5" aria-hidden="true" />
+              <Users className="w-4 h-4" aria-hidden="true" />
               Register as Donor
             </Link>
             <Link
               to="/centers"
-              className="inline-flex items-center gap-2 px-8 py-4 bg-red-500/30 backdrop-blur-sm text-white rounded-xl font-bold hover:bg-red-500/40 transition-colors border-2 border-white/30"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-red-800 text-white rounded-lg font-medium hover:bg-red-900 transition-colors border border-red-500/60"
             >
-              <Globe className="w-5 h-5" aria-hidden="true" />
+              <Globe className="w-4 h-4" aria-hidden="true" />
               Find a Center
-              <ArrowRight className="w-5 h-5" aria-hidden="true" />
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
           </div>
         </div>
@@ -288,16 +282,16 @@ export function CampaignPage() {
 
 function CampaignCard({ campaign }: { campaign: (typeof CAMPAIGNS)[number] }) {
   return (
-    <article className="bg-white rounded-2xl border border-slate-200 overflow-hidden hover:shadow-xl transition-shadow">
-      <div className={`h-40 bg-gradient-to-br ${campaign.color} flex items-center justify-center`}>
-        <Heart className="w-16 h-16 text-white opacity-80" aria-hidden="true" />
+    <article className="bg-white rounded-xl border border-slate-200 overflow-hidden hover:border-slate-300 hover:shadow-md transition-[border-color,box-shadow] duration-150">
+      <div className="h-32 bg-slate-100 border-b border-slate-200 flex items-center justify-center">
+        <Heart className="w-10 h-10 text-red-600" aria-hidden="true" />
       </div>
       <div className="p-6">
-        <h3 className="text-xl font-bold text-slate-900 mb-2">{campaign.title}</h3>
-        <p className="text-slate-600 mb-4">{campaign.description}</p>
+        <h3 className="text-lg font-semibold text-slate-900 mb-2">{campaign.title}</h3>
+        <p className="text-sm text-slate-600 mb-4">{campaign.description}</p>
         <Link
           to="/centers"
-          className="inline-flex items-center gap-2 text-red-600 font-semibold hover:text-red-700"
+          className="inline-flex items-center gap-1.5 text-sm text-red-600 font-medium hover:text-red-700"
         >
           Join campaign
           <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -351,7 +345,7 @@ function StatCounter({ value, suffix, label }: StatCounterProps) {
 
   return (
     <div ref={ref} className="text-center">
-      <p className="text-4xl md:text-5xl font-bold text-yellow-300">
+      <p className="text-4xl md:text-5xl font-semibold text-white tabular-nums">
         {displayValue.toLocaleString()}
         {suffix}
       </p>

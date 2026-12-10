@@ -52,7 +52,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={describedBy.length ? describedBy.join(' ') : undefined}
           className={cn(
-            'w-full rounded-lg border bg-white text-slate-900 placeholder:text-slate-400 transition-all duration-150 resize-y',
+            'w-full rounded-lg border bg-white text-slate-900 placeholder:text-slate-400 transition-colors duration-150 resize-y',
             'focus:outline-none focus:ring-2 focus:ring-offset-0',
             'disabled:bg-slate-100 disabled:cursor-not-allowed disabled:text-slate-500',
             sizeClasses[size],

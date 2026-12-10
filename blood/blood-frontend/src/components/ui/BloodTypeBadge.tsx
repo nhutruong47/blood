@@ -97,7 +97,7 @@ function resolveShort(input?: string): BloodGroupShort | null {
 }
 
 const sizeClasses: Record<BloodTypeBadgeSize, string> = {
-  sm: 'h-6 min-w-[2.25rem] px-2 text-[11px] gap-1',
+  sm: 'h-6 min-w-[2.25rem] px-2 text-xs gap-1',
   md: 'h-8 min-w-[3rem] px-2.5 text-xs gap-1.5',
   lg: 'h-10 min-w-[3.5rem] px-3 text-sm gap-1.5',
 };
@@ -131,7 +131,7 @@ export const BloodTypeBadge = React.forwardRef<HTMLSpanElement, BloodTypeBadgePr
       <span
         ref={ref}
         className={cn(
-          'inline-flex items-center justify-center rounded-full font-semibold uppercase tracking-tight ring-1 ring-inset whitespace-nowrap',
+          'inline-flex items-center justify-center rounded-full font-semibold ring-1 ring-inset whitespace-nowrap tabular-nums',
           solid
             ? `${palette.bg} ${palette.text} ${palette.ring}`
             : `bg-white text-slate-700 ring-slate-200`,

@@ -87,7 +87,7 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
           className={cn(
             'w-full rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400',
             'focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100',
-            'transition-all duration-150',
+            'transition-colors duration-150',
             sizeClasses[size],
             className,
           )}

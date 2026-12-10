@@ -34,35 +34,35 @@ export function DonorDashboardPage() {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Header */}
-      <header className="bg-gradient-to-r from-red-600 to-red-700 text-white">
+      <header className="bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 bg-white/20 rounded-full flex items-center justify-center text-2xl font-bold">
+              <div className="w-12 h-12 bg-red-50 border border-red-100 text-red-700 rounded-xl flex items-center justify-center text-lg font-semibold">
                 {displayName.charAt(0).toUpperCase()}
               </div>
               <div>
-                <h1 className="text-xl font-bold">Welcome back, {displayName}!</h1>
-                <p className="text-red-100 flex items-center gap-2">
-                  <Droplet className="w-4 h-4" />
-                  Blood Type: {bloodType}
+                <h1 className="text-xl font-semibold text-slate-900">{displayName}</h1>
+                <p className="text-sm text-slate-600 flex items-center gap-1.5 mt-0.5">
+                  <Droplet className="w-4 h-4 text-red-600" aria-hidden="true" />
+                  Blood Type: <span className="font-medium text-slate-900">{bloodType}</span>
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <Link
                 to="/notifications"
-                className="p-2 hover:bg-white/10 rounded-full transition-colors"
+                className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
                 aria-label="Notifications"
               >
-                <Bell className="w-6 h-6" />
+                <Bell className="w-5 h-5" aria-hidden="true" />
               </Link>
               <Link
                 to="/settings"
-                className="p-2 hover:bg-white/10 rounded-full transition-colors"
+                className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
                 aria-label="Settings"
               >
-                <Settings className="w-6 h-6" />
+                <Settings className="w-5 h-5" aria-hidden="true" />
               </Link>
             </div>
           </div>
@@ -177,17 +177,17 @@ export function DonorDashboardPage() {
             </div>
 
             {/* Emergency CTA */}
-            <div className="bg-gradient-to-r from-red-600 to-red-700 rounded-2xl p-6 text-white">
-              <div className="flex items-center gap-2 mb-3">
-                <AlertCircle className="w-5 h-5" />
-                <h3 className="font-bold">Emergency Requests</h3>
+            <div className="bg-white rounded-xl border border-red-200 p-6">
+              <div className="flex items-center gap-2 mb-2 text-red-700">
+                <AlertCircle className="w-5 h-5" aria-hidden="true" />
+                <h3 className="font-semibold">Emergency Requests</h3>
               </div>
-              <p className="text-sm text-red-100 mb-4">
+              <p className="text-sm text-slate-600 mb-4">
                 Hospitals raise urgent blood requests. See what is currently needed near you.
               </p>
               <Link
                 to="/emergency"
-                className="block w-full text-center px-4 py-2 bg-white text-red-700 rounded-lg font-semibold hover:bg-red-50 transition-colors"
+                className="block w-full text-center px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors"
               >
                 View Emergencies
               </Link>

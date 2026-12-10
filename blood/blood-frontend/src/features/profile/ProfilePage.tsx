@@ -157,7 +157,7 @@ export function ProfilePage() {
       </header>
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="h-28 sm:h-32 bg-gradient-to-r from-red-600 via-red-700 to-rose-700" aria-hidden="true" />
+        <div className="h-24 sm:h-28 bg-slate-900" aria-hidden="true" />
         <div className="px-6 pb-6 -mt-12 flex flex-col sm:flex-row sm:items-end gap-4">
           <div className="w-24 h-24 rounded-2xl bg-white p-1 shadow-md">
             <div className="w-full h-full rounded-xl bg-red-100 flex items-center justify-center">
@@ -280,7 +280,7 @@ function InfoRow({
         {icon}
       </span>
       <div className="flex-1 min-w-0">
-        <dt className="text-xs uppercase tracking-wide text-slate-500">{label}</dt>
+        <dt className="text-xs font-medium text-slate-500">{label}</dt>
         <dd className="text-sm text-slate-900 truncate">{value ?? "Not provided"}</dd>
       </div>
     </div>
@@ -314,7 +314,7 @@ function DonationStats({
           <p className="text-xs text-green-700 mt-1">
             {stats.daysUntilEligible > 0
               ? `${stats.daysUntilEligible} days from now`
-              : "You are eligible to donate now!"}
+              : "You are eligible to donate now"}
           </p>
         </div>
       </div>
@@ -324,11 +324,13 @@ function DonationStats({
 
 function StatTile({ label, value, tone }: { label: string; value: string; tone: "red" | "rose" }) {
   const palette =
-    tone === "red" ? "from-red-50 to-red-100 text-red-700" : "from-rose-50 to-rose-100 text-rose-700";
+    tone === "red"
+      ? "bg-red-50 border-red-100 text-red-700"
+      : "bg-slate-50 border-slate-200 text-slate-900";
   return (
-    <div className={`rounded-xl p-4 bg-gradient-to-br ${palette}`}>
-      <p className="text-3xl font-bold">{value}</p>
-      <p className="text-xs font-medium mt-1">{label}</p>
+    <div className={`rounded-xl border p-4 ${palette}`}>
+      <p className="text-2xl font-semibold tabular-nums">{value}</p>
+      <p className="text-xs font-medium mt-1 text-slate-600">{label}</p>
     </div>
   );
 }

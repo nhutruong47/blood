@@ -176,16 +176,16 @@ export function BloodCompatibilityPage() {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Header */}
-      <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div className="bg-white border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
           <div className="max-w-3xl">
-            <h1 className="text-4xl font-bold">Blood Type Compatibility</h1>
-            <p className="mt-4 text-xl text-blue-100">
-              Understanding blood types is essential for safe transfusions. Learn about compatibility and find your match.
+            <h1 className="text-3xl font-semibold text-slate-900 tracking-tight">Blood Type Compatibility</h1>
+            <p className="mt-3 text-base text-slate-600">
+              Understanding ABO and Rh compatibility is essential for safe transfusions. Review donor-recipient matches below.
             </p>
             {isLoading && (
-              <p className="mt-2 text-sm text-blue-200 inline-flex items-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin" />
+              <p className="mt-2 text-sm text-slate-500 inline-flex items-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin text-red-600" aria-hidden="true" />
                 Loading live compatibility data from server...
               </p>
             )}
@@ -330,23 +330,23 @@ export function BloodCompatibilityPage() {
       </section>
 
       {/* CTA */}
-      <section className="py-12 bg-gradient-to-r from-red-600 to-red-700 text-white">
+      <section className="py-12 bg-red-700 text-white">
         <div className="max-w-4xl mx-auto px-4 text-center">
-          <h2 className="text-2xl font-bold">Ready to Donate?</h2>
+          <h2 className="text-2xl font-semibold text-white">Ready to donate?</h2>
           <p className="mt-2 text-red-100">
             Check your eligibility and find a donation center near you
           </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-4">
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link
               to="/eligibility"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-white text-red-700 rounded-xl font-bold hover:bg-yellow-50 transition-colors"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-white text-red-700 rounded-lg font-medium hover:bg-slate-50 transition-colors"
             >
               Check Eligibility
-              <ArrowRight className="w-5 h-5" />
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
             <Link
               to="/centers"
-              className="inline-flex items-center gap-2 px-6 py-3 border-2 border-white text-white rounded-xl font-bold hover:bg-white/10 transition-colors"
+              className="inline-flex items-center gap-2 px-6 py-3 border border-white/50 text-white rounded-lg font-medium hover:bg-white/10 transition-colors"
             >
               Find Donation Center
             </Link>

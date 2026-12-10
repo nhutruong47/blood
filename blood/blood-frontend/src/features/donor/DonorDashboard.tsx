@@ -56,18 +56,18 @@ export function DonorDashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-gradient-to-r from-red-600 to-red-700 rounded-2xl p-6 text-white">
+      <div className="bg-white rounded-xl border border-slate-200 p-6">
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center text-2xl font-bold">
+          <div className="w-14 h-14 bg-red-50 border border-red-100 text-red-700 rounded-xl flex items-center justify-center text-xl font-semibold">
             {user?.firstName?.charAt(0) || 'D'}
           </div>
           <div>
-            <h1 className="text-xl font-bold">
-              Welcome, {user?.firstName} {user?.lastName}!
+            <h1 className="text-xl font-semibold text-slate-900">
+              {user?.firstName} {user?.lastName}
             </h1>
-            <p className="text-red-100 flex items-center gap-2 mt-1">
-              <Droplet className="w-4 h-4" />
-              Blood Type: <span className="font-semibold">{bloodType}</span>
+            <p className="text-sm text-slate-600 flex items-center gap-2 mt-1">
+              <Droplet className="w-4 h-4 text-red-600" aria-hidden="true" />
+              Blood Type: <span className="font-semibold text-slate-900">{bloodType}</span>
             </p>
           </div>
         </div>

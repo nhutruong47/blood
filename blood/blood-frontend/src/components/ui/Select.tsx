@@ -60,7 +60,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             aria-invalid={error ? 'true' : undefined}
             aria-describedby={describedBy.length ? describedBy.join(' ') : undefined}
             className={cn(
-              'w-full appearance-none rounded-lg border bg-white text-slate-900 transition-all duration-150',
+              'w-full appearance-none rounded-lg border bg-white text-slate-900 transition-colors duration-150',
               'focus:outline-none focus:ring-2 focus:ring-offset-0',
               'disabled:bg-slate-100 disabled:cursor-not-allowed disabled:text-slate-500',
               sizeClasses[size],

@@ -339,14 +339,9 @@ export function RegisterPage() {
         />
         <span className="text-sm text-slate-600">
           I agree to the{" "}
-          <a href="#" className="font-medium text-red-600 hover:text-red-700">
-            Terms of Service
-          </a>{" "}
+          <span className="font-medium text-slate-900">Terms of Service</span>{" "}
           and{" "}
-          <a href="#" className="font-medium text-red-600 hover:text-red-700">
-            Privacy Policy
-          </a>
-          .
+          <span className="font-medium text-slate-900">Privacy Policy</span>.
         </span>
       </label>
       {errors.acceptTerms && (

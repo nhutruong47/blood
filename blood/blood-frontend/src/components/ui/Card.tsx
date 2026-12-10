@@ -13,7 +13,7 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
       className={cn(
         'rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden',
         padded && 'p-6',
-        hoverable && 'transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5',
+        hoverable && 'transition-[border-color,box-shadow] duration-150 hover:border-slate-300 hover:shadow-md',
         className,
       )}
       {...rest}

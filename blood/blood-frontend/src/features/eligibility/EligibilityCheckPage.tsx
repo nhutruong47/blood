@@ -276,15 +276,15 @@ export function EligibilityCheckPage() {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Header */}
-      <div className="bg-gradient-to-r from-red-600 to-red-700 text-white">
-        <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div className="bg-white border-b border-slate-200">
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 bg-white/20 rounded-full flex items-center justify-center">
-              <Activity className="w-7 h-7" aria-hidden="true" />
+            <div className="w-12 h-12 bg-red-50 border border-red-100 rounded-xl flex items-center justify-center">
+              <Activity className="w-6 h-6 text-red-600" aria-hidden="true" />
             </div>
             <div>
-              <h1 className="text-2xl md:text-3xl font-bold">Eligibility Check</h1>
-              <p className="text-red-100">3 quick steps to know if you can donate</p>
+              <h1 className="text-2xl font-semibold text-slate-900">Eligibility Check</h1>
+              <p className="text-sm text-slate-600">Three quick steps to confirm if you can donate</p>
             </div>
           </div>
         </div>
@@ -301,7 +301,7 @@ export function EligibilityCheckPage() {
           </div>
           <div className="w-full bg-slate-200 rounded-full h-2 mb-4">
             <div
-              className="bg-red-600 h-2 rounded-full transition-all duration-300"
+              className="bg-red-600 h-2 rounded-full transition-[width] duration-300"
               style={{ width: `${progress}%` }}
               role="progressbar"
               aria-valuenow={progress}
@@ -318,7 +318,7 @@ export function EligibilityCheckPage() {
                 }`}
               >
                 <span
-                  className={`w-5 h-5 rounded-full inline-flex items-center justify-center text-[10px] ${
+                  className={`w-6 h-6 rounded-full inline-flex items-center justify-center text-xs tabular-nums ${
                     i < step
                       ? "bg-red-600 text-white"
                       : i === step
@@ -354,7 +354,7 @@ export function EligibilityCheckPage() {
           <button
             onClick={handleBack}
             disabled={step === 0}
-            className={`flex items-center gap-2 px-6 py-3 rounded-xl font-medium transition-all ${
+            className={`flex items-center gap-2 px-6 py-3 rounded-xl font-medium transition-colors ${
               step === 0
                 ? "text-slate-400 cursor-not-allowed"
                 : "text-slate-700 hover:bg-slate-100"
@@ -486,7 +486,7 @@ function CheckboxStep({ answers, errors, setAnswers, fields }: CheckboxStepProps
                 ].map((opt) => (
                   <label
                     key={String(opt.value)}
-                    className={`flex items-center justify-center gap-2 p-3 border-2 rounded-xl cursor-pointer transition-all font-medium ${
+                    className={`flex items-center justify-center gap-2 p-3 border rounded-xl cursor-pointer transition-colors font-medium ${
                       answers[f.key] === opt.value
                         ? "border-red-500 bg-red-50 text-red-700"
                         : "border-slate-200 hover:border-slate-300"
@@ -521,7 +521,7 @@ function ResultView({ result, onReset }: { result: EligibilityResult; onReset: (
   const statusConfig = {
     ELIGIBLE: {
       icon: CheckCircle,
-      title: "You're Eligible to Donate!",
+      title: "You are eligible to donate",
       bg: "bg-green-50",
       border: "border-green-200",
       iconColor: "text-green-600",

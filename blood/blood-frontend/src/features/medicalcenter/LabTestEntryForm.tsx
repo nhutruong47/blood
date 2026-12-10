@@ -40,7 +40,7 @@ export function LabTestEntryForm() {
           notes: form.notes,
         },
       });
-      toast.success('Lab test recorded successfully!');
+      toast.success('Lab test recorded successfully');
       navigate('/medicalcenter/dashboard');
     } catch (err: any) {
       toast.error(
@@ -93,7 +93,7 @@ export function LabTestEntryForm() {
             {RESULTS.map(r => (
               <label
                 key={r}
-                className={`flex-1 flex items-center justify-center gap-2 p-3 border-2 rounded-xl cursor-pointer transition-all ${
+                className={`flex-1 flex items-center justify-center gap-2 p-3 border rounded-xl cursor-pointer transition-colors ${
                   form.result === r
                     ? r === 'PASSED'
                       ? 'border-green-500 bg-green-50 text-green-700'

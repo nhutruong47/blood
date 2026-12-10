@@ -98,7 +98,7 @@ export function OrganizationApprovalQueue() {
       {organizations.length === 0 ? (
         <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">
           <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-4" />
-          <p className="text-slate-600 font-medium">All organizations have been reviewed!</p>
+          <p className="text-slate-600 font-medium">All organizations have been reviewed</p>
         </div>
       ) : (
         <div className="space-y-4">
